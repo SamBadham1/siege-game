@@ -31,6 +31,7 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 |---|---|---|---|
 | 2026-12-10 | Put the project under git, branch `main`, with a baseline commit of the existing code | The progress log records a commit at every step | Owner |
 | 2026-12-10 | Spec drafted from the code, not from an interview | Owner chose "draft from the code" | Owner |
+| 2026-12-10 | Remote `origin` = https://github.com/SamBadham1/siege-game.git, branch `main` | Owner chose GitHub over GitLab | Owner |
 
 ## Open questions
 - [ ] Q1: Is the build order right? (owner: project owner)
@@ -40,6 +41,12 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 - [ ] Q5: Synthesised or sampled sound? (owner: project owner)
 
 ## Session log (newest first; never edit old entries)
+
+### 2026-12-10 · Claude (Opus 5.5) · Setup · done
+- **Changed:** added remote `origin` (GitHub), pushed `main`; `docs/PROGRESS.md` decisions table.
+- **Evidence:** `git push -u origin main` → `* [new branch] main -> main`, tracking `origin/main`.
+- **Decisions:** GitHub remote (see table).
+- **Next:** owner reviews the build order (Q1), then Step 2: write `test/campaign.test.js`.
 
 ### 2026-12-10 · Claude (Opus 5.5) · Step 1 · done (bootstrap)
 - **Changed:** `git init` and baseline commit `8f0bb0e`; added `docs/SPEC.md`, `docs/PROGRESS.md`, `AGENTS.md`, `CLAUDE.md`.
