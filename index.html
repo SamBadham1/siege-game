@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e1913">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="A medieval siege strategy game. Spend six days gathering timber, stone and iron to fortify a castle or build siege engines, then fight the siege in real time on a 3D battlefield.">
+<title>Siege of Harrowmere</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<section id="scr-start" class="screen">
+  <div class="start-inner gutter">
+    <div class="start-copy">
+      <span class="eyebrow">Six days to prepare</span>
+      <h1>Siege of Harrowmere</h1>
+      <p class="lede">An army is marching on the castle of Harrowmere. You have six days to gather timber, stone and iron, and to raise walls or build siege engines. Then the siege is fought in real time on a 3D battlefield, under your command.</p>
+      <ol class="steps">
+        <li><span><b>Gather.</b> Send five work crews to the forest, quarry, mine, market and villages.</span></li>
+        <li><span><b>Build.</b> Raise towers, walls and a moat, or build rams, siege towers and trebuchets.</span></li>
+        <li><span><b>Siege.</b> Command your troops in 3D until the keep falls, the attack breaks, or four minutes run out.</span></li>
+      </ol>
+      <div class="choose" role="group" aria-label="Choose a side">
+        <button class="side-card" data-side="def" aria-pressed="true" id="pick-def"><span class="sc-t">Defend</span><span class="sc-d">Hold the keep for four minutes. Stone comes easily to you.</span></button>
+        <button class="side-card" data-side="att" aria-pressed="false" id="pick-att"><span class="sc-t">Besiege</span><span class="sc-d">Take the keep and hold it for ten seconds. You get more timber and men.</span></button>
+      </div>
+      <div class="row">
+        <span class="eyebrow" style="color:#bfb08d">Difficulty</span>
+        <div class="seg" role="group" aria-label="Difficulty" id="diff">
+          <button data-d="easy" aria-pressed="false" id="d-easy">Easy</button>
+          <button data-d="normal" aria-pressed="true" id="d-normal">Normal</button>
+          <button data-d="hard" aria-pressed="false" id="d-hard">Hard</button>
+        </div>
+      </div>
+      <div class="row"><button class="btn primary" id="btn-start" style="font-size:18px;padding:.7em 1.6em">Begin day one</button></div>
+    </div>
+    <figure class="start-map" style="margin:0">
+      <canvas id="hero"></canvas>
+      <figcaption>Harrowmere from above. The besiegers camp to the west and the castle backs onto the sea cliffs.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="scr-plan" class="screen" hidden>
+  <header class="plan-head gutter">
+    <div class="ph-title"><span class="eyebrow" id="ph-side"></span><h2 id="ph-day"></h2><p id="ph-march"></p></div>
+    <div class="stock" id="stock"></div>
+  </header>
+  <div class="plan-grid gutter">
+    <section class="panel" aria-labelledby="h-gather">
+      <h3 id="h-gather">Work crews</h3>
+      <p class="hint" id="gather-hint"></p>
+      <div class="crews" id="crews"></div>
+      <div class="sites" id="sites"></div>
+    </section>
+    <section class="panel" aria-labelledby="h-build">
+      <h3 id="h-build">Build &amp; recruit</h3>
+      <p class="hint">Building uses what is in your stores now. You can undo anything built today for a full refund.</p>
+      <div id="catalog"></div>
+    </section>
+    <section class="panel col3" aria-labelledby="h-map">
+      <h3 id="h-map">Field map</h3>
+      <canvas class="preview" id="preview"></canvas>
+      <p class="forces" id="forces"></p>
+      <h3>Scout report</h3>
+      <div class="scout" id="scout"></div>
+      <h3>Chronicle</h3>
+      <ol class="chron" id="log"></ol>
+    </section>
+  </div>
+  <footer class="plan-foot gutter">
+    <span class="note" id="pf-note"></span>
+    <button class="btn" id="btn-quit">Quit</button>
+    <button class="btn primary" id="btn-end">End day</button>
+  </footer>
+</section>
+
+<section id="scr-siege" class="screen" hidden>
+  <div class="hud hud-top gutter">
+    <div class="grp">
+      <span class="eyebrow" id="hs-side"></span>
+      <span class="clock" id="hs-time">4:00</span>
+      <span class="stat" id="hs-forces"></span>
+    </div>
+    <div class="grp">
+      <span class="stat" id="hs-works"></span>
+      <span class="stat">Keep</span><div class="meter" title="Keep capture"><i id="hs-cap"></i></div>
+    </div>
+    <div class="grp">
+      <button class="btn" id="b-pause">Pause</button>
+      <div class="seg" id="speed" role="group" aria-label="Speed">
+        <button data-sp="1" aria-pressed="true" id="sp1">1×</button>
+        <button data-sp="2" aria-pressed="false" id="sp2">2×</button>
+        <button data-sp="3" aria-pressed="false" id="sp3">3×</button>
+      </div>
+    </div>
+  </div>
+  <div class="field" id="field">
+    <canvas id="cv" tabindex="-1"></canvas>
+    <div id="selbox"></div>
+    <div class="loading" id="loading" hidden>Raising the castle…</div>
+    <div class="toast" id="toast"></div>
+    <div class="camctl">
+      <button class="btn" id="b-full" aria-pressed="false" title="Full screen" hidden>Full screen</button>
+      <button class="btn" id="b-drag" aria-pressed="false" title="What a one-finger drag does: select troops, turn the view, or pan it">Drag: select</button>
+      <button class="btn" id="b-view" title="Cycle camera views (V)">View</button>
+    </div>
+  </div>
+  <div class="hud hud-bot gutter">
+    <div id="sel-info">No units selected</div>
+    <div class="cmds">
+      <button class="btn" data-cmd="all" id="c-all">All troops</button>
+      <button class="btn" data-cmd="siege" id="c-siege">Siege engines</button>
+      <button class="btn" data-cmd="amove" id="c-amove">Attack-move (A)</button>
+      <button class="btn" data-cmd="hold" id="c-hold">Hold (S)</button>
+      <button class="btn" data-cmd="auto" id="c-auto">Auto</button>
+    </div>
+    <span class="legend">Drag to select · click to move or attack · right-drag turns the view, shift+right-drag or arrow keys pan · scroll zooms · Q/E turn · V views · Space pauses</span>
+  </div>
+</section>
+
+<section id="scr-end" class="screen gutter" hidden>
+  <div class="end-card">
+    <span class="eyebrow" id="end-eyebrow" style="color:var(--ink-soft)"></span>
+    <h2 id="end-title"></h2>
+    <p id="end-reason"></p>
+    <div class="end-stats" id="end-stats"></div>
+    <div class="row"><button class="btn" id="btn-again">Play again</button><button class="btn alt" id="btn-menu">Change side</button></div>
+  </div>
+</section>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

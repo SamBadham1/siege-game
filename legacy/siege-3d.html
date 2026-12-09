@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Siege of Harrowmere 3D</title>
+<meta name="claude:search" content="A medieval siege strategy game. Spend six days gathering timber, stone and iron to fortify a castle or build siege engines, then fight the siege in real time on a 3D battlefield with an orbiting camera. Castle walls, towers, rams, siege towers, catapults and trebuchets clash until the keep falls or the attack breaks. Similar to a real-time strategy or castle defense game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+/* VOICE: the original Siege of Harrowmere look, kept as is.
+   IDEA: a war-table campaign book whose last page opens into a living 3D diorama.
+   PICTURE: the battle itself, a lit model castle by the sea cliffs.
+   COLOUR and TYPE: dark oak, parchment, gold; IM Fell English SC + Alegreya Sans.
+   LAYOUT: full-screen app; siege screen is HUD top, 3D field, command bar bottom. */
+:root{
+  --oak:#1e1913; --oak-2:#2a231a; --oak-3:#3a3024; --line:#4a3d2c;
+  --parch:#efe5cb; --parch-2:#e3d5b1; --ink:#2a2118; --ink-soft:#6a5841;
+  --gold:#c99a3b; --gold-ink:#3a2a0e;
+  --att:#b5402f; --def:#3a6896;
+  --good:#4f7a3c; --bad:#a3352a;
+  --r-wood:#8a5a2b; --r-stone:#8b877d; --r-iron:#4e5866; --r-gold:#b8892c; --r-men:#8a3f52;
+  --f-display:"IM Fell English SC","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --f-body:"Alegreya Sans","Gill Sans","Segoe UI",system-ui,sans-serif;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--oak);color:var(--parch);font-family:var(--f-body);font-size:15px;line-height:1.45;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.btn{appearance:none;border:1px solid var(--line);background:var(--oak-2);color:var(--parch);padding:.5em 1em;border-radius:3px;font-weight:700;cursor:pointer;line-height:1.2}
+.btn:hover{background:var(--oak-3)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn[aria-pressed="true"]{background:var(--parch);color:var(--ink);border-color:var(--parch)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+#scr-start{overflow-y:auto;background:radial-gradient(120% 90% at 70% 40%,var(--oak-2),var(--oak) 70%)}
+.start-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:40px;align-items:center;max-width:1240px;margin:0 auto;width:100%;padding-block:40px}
+.start-copy{display:flex;flex-direction:column;gap:18px;min-width:0}
+.start-copy h1{font-size:clamp(40px,6vw,72px);line-height:.95;color:var(--parch)}
+.lede{font-size:17px;color:#d8cbaa;max-width:34em;margin:0}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;color:#cdbf9c}
+.steps li::before{content:counter(s);font-family:var(--f-display);font-size:20px;color:var(--gold);line-height:1.1}
+.steps b{color:var(--parch)}
+.choose{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.side-card{appearance:none;text-align:left;border:1px solid var(--line);background:var(--oak-2);border-radius:4px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.side-card .sc-t{font-family:var(--f-display);font-size:24px;line-height:1}
+.side-card .sc-d{font-size:13.5px;color:#bfb08d}
+.side-card[data-side="def"] .sc-t{color:#9cc0e6}
+.side-card[data-side="att"] .sc-t{color:#e79a86}
+.side-card[aria-pressed="true"]{border-color:var(--parch);background:var(--oak-3);box-shadow:inset 0 0 0 1px var(--parch)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.seg button{appearance:none;border:0;background:transparent;padding:.45em .9em;cursor:pointer;font-weight:700;color:#cdbf9c}
+.seg button[aria-pressed="true"]{background:var(--parch);color:var(--ink)}
+.start-map{min-width:0}
+.start-map canvas{width:100%;aspect-ratio:3/2;max-width:100%;display:block;border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.start-map figcaption{font-size:12.5px;color:#9d8f6e;margin-top:8px}
+
+#scr-plan{overflow-y:auto}
+.plan-head{display:flex;gap:16px 28px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding-block:18px 14px;border-bottom:1px solid var(--line)}
+.ph-title{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ph-title h2{font-size:34px;line-height:1}
+.ph-title p{margin:0;color:#cdbf9c}
+.stock{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;flex-direction:column;align-items:flex-start;background:var(--oak-2);border:1px solid var(--line);border-radius:3px;padding:6px 10px;min-width:74px}
+.chip .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;display:flex;align-items:center;gap:6px;color:#bfb08d}
+.chip .v{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.chip .inc{font-size:12px;color:#a9c48f;font-variant-numeric:tabular-nums}
+.dot{width:9px;height:9px;border-radius:2px;display:inline-block;flex:none}
+.d-wood{background:var(--r-wood)}.d-stone{background:var(--r-stone)}.d-iron{background:var(--r-iron)}.d-gold{background:var(--r-gold)}.d-men{background:var(--r-men)}
+.plan-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) minmax(0,1.1fr);gap:16px;padding-block:16px 100px;align-items:start}
+.panel{background:var(--parch);color:var(--ink);border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h3{font-size:22px;line-height:1;color:var(--ink)}
+.panel .hint{margin:0;color:var(--ink-soft);font-size:13.5px}
+.sites{display:flex;flex-direction:column}
+.site{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #d4c39b}
+.site:first-child{border-top:0}
+.site .nm{font-weight:700;display:flex;align-items:center;gap:7px}
+.site .sub{font-size:13px;color:var(--ink-soft)}
+.site .bonus{font-size:11px;font-weight:800;color:var(--good);letter-spacing:.06em;text-transform:uppercase}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:30px;height:30px;border-radius:3px;border:1px solid #bba77a;background:var(--parch-2);color:var(--ink);font-weight:800;cursor:pointer;font-size:17px;line-height:1}
+.stepper button:disabled{opacity:.35;cursor:not-allowed}
+.stepper .n{min-width:20px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums;font-size:17px}
+.crews{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--ink-soft)}
+.crews i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--ink);display:inline-block}
+.crews i.on{background:var(--ink)}
+.cat-group{display:flex;flex-direction:column}
+.cat-label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--ink-soft);padding:4px 0 2px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #d4c39b}
+.item .nm{font-weight:800;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.item .own{font-size:12.5px;font-weight:700;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.item .ds{font-size:13px;color:var(--ink-soft);margin:1px 0 5px}
+.cost{display:flex;gap:6px;flex-wrap:wrap}
+.c{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:2px;background:var(--parch-2)}
+.c.short{background:#e9c6b5;color:#7c2418}
+.it-act{display:flex;gap:6px;align-items:center}
+.it-act .btn{background:var(--ink);color:var(--parch);border-color:var(--ink);padding:.45em .8em}
+.it-act .btn.sm{background:transparent;color:var(--ink);border-color:#bba77a;padding:.45em .6em}
+.it-act .btn:disabled{opacity:.3}
+.preview{width:100%;aspect-ratio:3/2;max-width:100%;display:block;border-radius:3px;background:#3b4a2b}
+.scout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;font-size:14px}
+.scout div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted #c6b288;padding:2px 0}
+.scout b{font-variant-numeric:tabular-nums}
+.scout .none{grid-column:1/-1;color:var(--ink-soft);border:0}
+.chron{margin:0;padding:0 0 0 20px;font-size:13.5px;color:#3e3224;display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto}
+.chron li::marker{color:var(--ink-soft);font-weight:700}
+.forces{font-size:14px;margin:0;color:#3e3224}
+.plan-foot{position:fixed;left:0;right:0;bottom:0;display:flex;gap:12px;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--oak) 35%);pointer-events:none}
+.plan-foot > *{pointer-events:auto}
+.plan-foot .note{color:#cdbf9c;font-size:14px;margin-right:auto;max-width:40em}
+.plan-foot .btn{font-size:17px;padding:.65em 1.4em}
+
+#scr-siege{background:#14110d}
+.hud{display:flex;gap:8px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:8px;background:var(--oak);border-color:var(--line);border-style:solid;border-width:0;position:relative;z-index:2}
+.hud-top{border-bottom-width:1px}
+.hud-bot{border-top-width:1px}
+.hud .grp{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
+.clock{font-family:var(--f-display);font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.stat{font-size:13px;color:#cdbf9c;font-variant-numeric:tabular-nums}
+.stat b{color:var(--parch)}
+.meter{width:120px;height:8px;background:var(--oak-3);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--att);transition:width .2s}
+.field{position:relative;flex:1;min-height:0;overflow:hidden}
+.field canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
+#selbox{position:absolute;border:1.5px dashed #f6e7a8;background:rgba(246,231,168,.08);pointer-events:none;display:none}
+.toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(30,25,19,.92);border:1px solid var(--line);color:var(--parch);padding:6px 14px;border-radius:3px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .3s;max-width:calc(100% - 32px);text-align:center;z-index:3}
+.toast.on{opacity:1}
+.camctl{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;z-index:2}
+.camctl .btn{background:rgba(30,25,19,.85);min-width:44px;min-height:40px;padding:.4em .7em;font-size:14px}
+.camctl .btn[aria-pressed="true"]{background:var(--parch);color:var(--ink)}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cdbf9c;font-weight:700;pointer-events:none}
+#sel-info{font-size:14px;color:#cdbf9c;min-width:0}
+#sel-info b{color:var(--parch)}
+.cmds{display:flex;gap:6px;flex-wrap:wrap}
+.cmds .btn{padding:.42em .75em;font-size:14px}
+.btn.armed{background:var(--att);border-color:var(--att);color:#fff}
+.legend{font-size:12.5px;color:#9d8f6e}
+
+#scr-end{background:rgba(20,17,13,.82);align-items:center;justify-content:center;overflow-y:auto;z-index:5}
+.end-card{background:var(--parch);color:var(--ink);border-radius:4px;max-width:520px;width:100%;padding:26px;display:flex;flex-direction:column;gap:14px}
+.end-card h2{font-size:44px;line-height:1}
+.end-card p{margin:0}
+.end-stats{display:grid;grid-template-columns:1fr auto auto;gap:4px 16px;font-variant-numeric:tabular-nums;font-size:14.5px}
+.end-stats .h{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--ink-soft)}
+.end-card .btn{background:var(--ink);color:var(--parch);border-color:var(--ink)}
+.end-card .btn.alt{background:transparent;color:var(--ink);border-color:#bba77a}
+
+@media (max-width:1100px){
+  .plan-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+  .plan-grid .col3{grid-column:1/-1}
+}
+@media (max-width:820px){
+  .start-inner{grid-template-columns:minmax(0,1fr);gap:24px;padding-block:24px}
+  .start-map{order:-1}
+  .plan-grid{grid-template-columns:minmax(0,1fr)}
+  .ph-title h2{font-size:28px}
+  .chip{min-width:60px;padding:5px 8px}
+  .chip .v{font-size:18px}
+  .clock{font-size:22px}
+  .legend{display:none}
+  .hud{gap:6px 10px;padding-block:6px}
+  .meter{width:80px}
+  .cmds .btn{padding:.45em .6em;font-size:13px}
+}
+@media (max-width:480px){ .choose{grid-template-columns:1fr} #hs-works{display:none} }
+@media (pointer:coarse){ .legend{display:none} }
+@media (prefers-reduced-motion:reduce){ .toast,.meter i{transition:none} }
+</style></head><body>
+
+<section id="scr-start" class="screen">
+  <div class="start-inner gutter">
+    <div class="start-copy">
+      <span class="eyebrow">Six days to prepare</span>
+      <h1>Siege of Harrowmere</h1>
+      <p class="lede">An army is marching on the castle of Harrowmere. You have six days to gather timber, stone and iron, and to raise walls or build siege engines. Then the siege is fought in real time on a 3D battlefield, under your command.</p>
+      <ol class="steps">
+        <li><span><b>Gather.</b> Send five work crews to the forest, quarry, mine, market and villages.</span></li>
+        <li><span><b>Build.</b> Raise towers, walls and a moat, or build rams, siege towers and trebuchets.</span></li>
+        <li><span><b>Siege.</b> Command your troops in 3D until the keep falls, the attack breaks, or four minutes run out.</span></li>
+      </ol>
+      <div class="choose" role="group" aria-label="Choose a side">
+        <button class="side-card" data-side="def" aria-pressed="true" id="pick-def"><span class="sc-t">Defend</span><span class="sc-d">Hold the keep for four minutes. Stone comes easily to you.</span></button>
+        <button class="side-card" data-side="att" aria-pressed="false" id="pick-att"><span class="sc-t">Besiege</span><span class="sc-d">Take the keep and hold it for ten seconds. You get more timber and men.</span></button>
+      </div>
+      <div class="row">
+        <span class="eyebrow" style="color:#bfb08d">Difficulty</span>
+        <div class="seg" role="group" aria-label="Difficulty" id="diff">
+          <button data-d="easy" aria-pressed="false" id="d-easy">Easy</button>
+          <button data-d="normal" aria-pressed="true" id="d-normal">Normal</button>
+          <button data-d="hard" aria-pressed="false" id="d-hard">Hard</button>
+        </div>
+      </div>
+      <div class="row"><button class="btn primary" id="btn-start" style="font-size:18px;padding:.7em 1.6em">Begin day one</button></div>
+    </div>
+    <figure class="start-map" style="margin:0">
+      <canvas id="hero"></canvas>
+      <figcaption>Harrowmere from above. The besiegers camp to the west and the castle backs onto the sea cliffs.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="scr-plan" class="screen" hidden>
+  <header class="plan-head gutter">
+    <div class="ph-title"><span class="eyebrow" id="ph-side"></span><h2 id="ph-day"></h2><p id="ph-march"></p></div>
+    <div class="stock" id="stock"></div>
+  </header>
+  <div class="plan-grid gutter">
+    <section class="panel" aria-labelledby="h-gather">
+      <h3 id="h-gather">Work crews</h3>
+      <p class="hint" id="gather-hint"></p>
+      <div class="crews" id="crews"></div>
+      <div class="sites" id="sites"></div>
+    </section>
+    <section class="panel" aria-labelledby="h-build">
+      <h3 id="h-build">Build &amp; recruit</h3>
+      <p class="hint">Building uses what is in your stores now. You can undo anything built today for a full refund.</p>
+      <div id="catalog"></div>
+    </section>
+    <section class="panel col3" aria-labelledby="h-map">
+      <h3 id="h-map">Field map</h3>
+      <canvas class="preview" id="preview"></canvas>
+      <p class="forces" id="forces"></p>
+      <h3>Scout report</h3>
+      <div class="scout" id="scout"></div>
+      <h3>Chronicle</h3>
+      <ol class="chron" id="log"></ol>
+    </section>
+  </div>
+  <footer class="plan-foot gutter">
+    <span class="note" id="pf-note"></span>
+    <button class="btn" id="btn-quit">Quit</button>
+    <button class="btn primary" id="btn-end">End day</button>
+  </footer>
+</section>
+
+<section id="scr-siege" class="screen" hidden>
+  <div class="hud hud-top gutter">
+    <div class="grp">
+      <span class="eyebrow" id="hs-side"></span>
+      <span class="clock" id="hs-time">4:00</span>
+      <span class="stat" id="hs-forces"></span>
+    </div>
+    <div class="grp">
+      <span class="stat" id="hs-works"></span>
+      <span class="stat">Keep</span><div class="meter" title="Keep capture"><i id="hs-cap"></i></div>
+    </div>
+    <div class="grp">
+      <button class="btn" id="b-pause">Pause</button>
+      <div class="seg" id="speed" role="group" aria-label="Speed">
+        <button data-sp="1" aria-pressed="true" id="sp1">1×</button>
+        <button data-sp="2" aria-pressed="false" id="sp2">2×</button>
+        <button data-sp="3" aria-pressed="false" id="sp3">3×</button>
+      </div>
+    </div>
+  </div>
+  <div class="field" id="field">
+    <canvas id="cv" tabindex="-1"></canvas>
+    <div id="selbox"></div>
+    <div class="loading" id="loading" hidden>Raising the castle…</div>
+    <div class="toast" id="toast"></div>
+    <div class="camctl">
+      <button class="btn" id="b-turn" aria-pressed="false" title="One finger turns the view instead of selecting">Turn</button>
+      <button class="btn" id="b-view" title="Cycle camera views (V)">View</button>
+    </div>
+  </div>
+  <div class="hud hud-bot gutter">
+    <div id="sel-info">No units selected</div>
+    <div class="cmds">
+      <button class="btn" data-cmd="all" id="c-all">All troops</button>
+      <button class="btn" data-cmd="siege" id="c-siege">Siege engines</button>
+      <button class="btn" data-cmd="amove" id="c-amove">Attack-move (A)</button>
+      <button class="btn" data-cmd="hold" id="c-hold">Hold (S)</button>
+      <button class="btn" data-cmd="auto" id="c-auto">Auto</button>
+    </div>
+    <span class="legend">Drag to select · click to move or attack · right-drag turns the view, shift+right-drag pans · scroll zooms · Q/E turn · V views · Space pauses</span>
+  </div>
+</section>
+
+<section id="scr-end" class="screen gutter" hidden>
+  <div class="end-card">
+    <span class="eyebrow" id="end-eyebrow" style="color:var(--ink-soft)"></span>
+    <h2 id="end-title"></h2>
+    <p id="end-reason"></p>
+    <div class="end-stats" id="end-stats"></div>
+    <div class="row"><button class="btn" id="btn-again">Play again</button><button class="btn alt" id="btn-menu">Change side</button></div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+// ================= utilities =================
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let rnd = Math.random;
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+const TAU = Math.PI*2;
+const pick = arr => arr[Math.floor(rnd()*arr.length)];
+
+// ================= config (unchanged from the original game) =================
+const DAYS = 6, CREWS = 5, SIEGE_SECS = 240, CAPTURE_SECS = 10;
+const RES = ['wood','stone','iron','gold','men'];
+const RES_LABEL = {wood:'Wood',stone:'Stone',iron:'Iron',gold:'Gold',men:'Men'};
+const SITES = [
+  {id:'forest', name:'Forest',   res:'wood',  yield:10, note:'Fell and haul timber'},
+  {id:'quarry', name:'Quarry',   res:'stone', yield:8,  note:'Cut and dress stone'},
+  {id:'mine',   name:'Iron mine',res:'iron',  yield:5,  note:'Dig ore and smelt iron'},
+  {id:'market', name:'Market',   res:'gold',  yield:8,  note:'Trade, tax and plunder'},
+  {id:'village',name:'Villages', res:'men',   yield:2,  note:'Raise levies to fight'},
+];
+const SIDE_BONUS = {def:{quarry:1.5}, att:{forest:1.5, village:1.5}};
+const DIFF = {easy:{ai:0.75,label:'Easy'}, normal:{ai:1,label:'Normal'}, hard:{ai:1.3,label:'Hard'}};
+
+const CATALOG = {
+  def: [
+    {id:'wall',  grp:'Works', name:'Upgrade walls', desc:'Timber palisade, then stone curtain, then reinforced curtain. Each tier roughly doubles wall strength.', cost:[{stone:60,wood:20},{stone:90,iron:25}], max:2},
+    {id:'tower', grp:'Works', name:'Tower', desc:'Stone tower manned by bowmen. Shoots anything in range.', cost:{stone:40,wood:15}, max:6},
+    {id:'gate',  grp:'Works', name:'Reinforce gate', desc:'Iron bands and a second door. +300 gate strength.', cost:{wood:20,iron:15}, max:3},
+    {id:'moat',  grp:'Works', name:'Moat', desc:'Flooded ditch around the walls. Troops wade at half speed, engines crawl.', cost:{gold:40,wood:10}, max:1},
+    {id:'oil',   grp:'Works', name:'Boiling oil', desc:'Cauldron above the gate. Scalds everything at the gate, three pours each.', cost:{iron:15,gold:15}, max:3},
+    {id:'archer',grp:'Garrison', name:'Archer', desc:'Shoots from the wall walk with extra range and half damage taken from arrows.', cost:{men:1,wood:6,gold:4}, max:40, unit:true},
+    {id:'spear', grp:'Garrison', name:'Spearman', desc:'Holds breaches. Triple damage against siege engines.', cost:{men:1,wood:4,iron:4}, max:40, unit:true},
+    {id:'maa',   grp:'Garrison', name:'Man-at-arms', desc:'Armoured veteran. Slow but very hard to kill.', cost:{men:1,iron:10,gold:8}, max:40, unit:true},
+  ],
+  att: [
+    {id:'ram',     grp:'Siege engines', name:'Battering ram', desc:'Roofed ram for the gate. Arrows barely scratch it.', cost:{wood:50,iron:10}, max:3},
+    {id:'stower',  grp:'Siege engines', name:'Siege tower', desc:'Rolls up to a wall so your troops can climb over it.', cost:{wood:70,iron:10}, max:3},
+    {id:'catapult',grp:'Siege engines', name:'Catapult', desc:'Hurls stones at walls and towers from beyond bowshot.', cost:{wood:40,stone:10,iron:10}, max:4},
+    {id:'treb',    grp:'Siege engines', name:'Trebuchet', desc:'Longest range and heaviest blows. Slow to move and reload.', cost:{wood:70,iron:20,gold:20}, max:2},
+    {id:'mantlet', grp:'Siege engines', name:'Mantlets', desc:'Wheeled wooden shields. Each cuts arrow damage to your troops by 10%.', cost:{wood:20}, max:4},
+    {id:'inf',     grp:'Army', name:'Infantry', desc:'Sword and shield. The bulk of any assault.', cost:{men:1,iron:6,gold:2}, max:60, unit:true},
+    {id:'archer',  grp:'Army', name:'Archer', desc:'Picks defenders off the walls.', cost:{men:1,wood:6,gold:4}, max:40, unit:true},
+    {id:'sapper',  grp:'Army', name:'Sapper', desc:'Digs under walls. A poor fighter, but tears stone apart.', cost:{men:1,iron:4,gold:6}, max:20, unit:true},
+  ],
+};
+const START = {
+  def:{res:{wood:40,stone:40,iron:25,gold:35,men:10}, owned:{spear:8,archer:8,maa:2}},
+  att:{res:{wood:40,stone:10,iron:30,gold:30,men:10}, owned:{inf:13,archer:5}},
+};
+const AI_PLANS = {
+  def:{
+    walls:   ['wall','tower','gate','archer','wall','tower','spear','oil','tower','maa','archer','moat','tower','gate'],
+    towers:  ['tower','tower','gate','tower','oil','archer','tower','spear','wall','archer','tower','maa','moat','gate'],
+    garrison:['archer','spear','gate','archer','maa','tower','spear','oil','archer','maa','wall','moat','spear','tower'],
+  },
+  att:{
+    bombard: ['catapult','inf','treb','catapult','archer','mantlet','ram','inf','catapult','sapper','inf','archer'],
+    assault: ['ram','stower','inf','inf','mantlet','stower','archer','inf','ram','sapper','inf','catapult'],
+    swarm:   ['inf','archer','ram','inf','sapper','inf','mantlet','archer','inf','stower','inf','catapult'],
+  },
+};
+const AI_FILLER = {def:['archer','spear','maa','archer','spear'], att:['inf','archer','inf','sapper','inf']};
+
+const UNITS = {
+  inf:     {name:'Infantry', hp:70,  dmg:9,  range:12,  cd:1.0, speed:34, wall:3,  r:6},
+  archer:  {name:'Archer',   hp:35,  dmg:6,  range:185, cd:1.7, speed:32, wall:0,  r:5.5, ranged:true},
+  sapper:  {name:'Sapper',   hp:45,  dmg:4,  range:12,  cd:1.2, speed:30, wall:16, r:6},
+  spear:   {name:'Spearman', hp:80,  dmg:10,  range:15,  cd:1.1, speed:30, wall:0,  r:6, vsEngine:3},
+  maa:     {name:'Man-at-arms', hp:120, dmg:14, range:13, cd:1.1, speed:27, wall:0, r:7, armor:0.35},
+  ram:     {name:'Battering ram', hp:520, dmg:0, range:16, cd:2.6, speed:14, gateDmg:50, wall:18, r:13, engine:true, arrowResist:0.85},
+  stower:  {name:'Siege tower', hp:750, dmg:0, range:0, cd:1, speed:12, r:15, engine:true, arrowResist:0.65},
+  catapult:{name:'Catapult', hp:220, dmg:12, sdmg:50,  range:320, cd:6, speed:13, r:11, engine:true, arrowResist:0.3, splash:34, artillery:true},
+  treb:    {name:'Trebuchet',hp:260, dmg:18, sdmg:110, range:440, minRange:120, cd:9, speed:9, r:14, engine:true, arrowResist:0.3, splash:40, artillery:true},
+};
+const PLURAL = {tower:'Towers', gate:'Gate reinforcements', oil:'Oil cauldrons', moat:'Moat', mantlet:'Mantlets', inf:'Infantry', archer:'Archers', sapper:'Sappers', spear:'Spearmen', maa:'Men-at-arms', ram:'Rams', stower:'Siege towers', catapult:'Catapults', treb:'Trebuchets'};
+
+const W = 1200, H = 800, WX = 760, NY = 170, SY = 630, CLIFF = 1180;
+const KEEP = {x:1060, y:400, r:62};
+const GATE_C = 400;
+const TOWER_SLOTS = [{x:WX,y:352},{x:WX,y:448},{x:WX,y:NY},{x:WX,y:SY},{x:975,y:NY},{x:975,y:SY}];
+const TOWER_RANGE = 230, TOWER_DMG = 10, TOWER_CD = 1.5, TOWER_HP = 480;
+const TIER_MULT = [1, 2.1, 3.4], TIER_NAME = ['Timber palisade','Stone curtain','Reinforced curtain'];
+const COL = {att:'#b5402f', def:'#3a6896', attDk:'#5e1a12', defDk:'#16314d', light:'#f3ead2'};
+
+// ================= campaign state =================
+let G = null;
+
+function newSide(side){
+  return {side, res:{...START[side].res}, owned:{...START[side].owned}, workers:{forest:1,quarry:1,mine:1,market:1,village:1}, today:{}, wi:0, stuck:0, plan:null, built:[]};
+}
+function itemOf(side,id){ return CATALOG[side].find(i=>i.id===id); }
+function costOf(item, owned){ const n=owned[item.id]||0; return Array.isArray(item.cost) ? item.cost[n] : item.cost; }
+function canAfford(res,c){ return !!c && RES.every(r=>(res[r]||0) >= (c[r]||0)); }
+function pay(res,c,sign=-1){ for(const r in c) res[r] += sign*c[r]; }
+function siteYield(side, site, mult=1){ return Math.round(site.yield*(SIDE_BONUS[side][site.id]||1)*mult); }
+function gather(S, mult=1){
+  const got = {};
+  for(const s of SITES){ const n=(S.workers[s.id]||0)*siteYield(S.side,s,mult); if(n){ S.res[s.res]+=n; got[s.res]=(got[s.res]||0)+n; } }
+  return got;
+}
+function wishAt(S,k){
+  const list = AI_PLANS[S.side][S.plan], i = S.wi + k;
+  return i < list.length ? list[i] : AI_FILLER[S.side][(i-list.length) % AI_FILLER[S.side].length];
+}
+function aiAssign(S){
+  const need = {};
+  for(let k=0;k<3;k++){ const it=itemOf(S.side,wishAt(S,k)); const c=costOf(it,S.owned); if(c) for(const r in c) need[r]=(need[r]||0)+c[r]; }
+  const w = SITES.map(s=>Math.max(0,(need[s.res]||0)-S.res[s.res]) / siteYield(S.side,s));
+  let tot = w.reduce((a,b)=>a+b,0);
+  if(tot<=0){ SITES.forEach(s=>S.workers[s.id]=1); return; }
+  const raw = w.map(x=>x/tot*CREWS), base = raw.map(Math.floor);
+  let left = CREWS - base.reduce((a,b)=>a+b,0);
+  const order = raw.map((x,i)=>[x-base[i],i]).sort((a,b)=>b[0]-a[0]);
+  for(let j=0;j<left;j++) base[order[j][1]]++;
+  SITES.forEach((s,i)=>S.workers[s.id]=base[i]);
+}
+function aiBuild(S, final){
+  let guard = 0;
+  while(guard++ < 300){
+    const id = wishAt(S,0), it = itemOf(S.side,id);
+    if((S.owned[id]||0) >= it.max){ S.wi++; continue; }
+    const c = costOf(it,S.owned);
+    if(canAfford(S.res,c)){ pay(S.res,c); S.owned[id]=(S.owned[id]||0)+1; S.wi++; S.stuck=0; S.built.push(id); continue; }
+    if(final){
+      const opts = CATALOG[S.side].filter(x=>x.unit && (S.owned[x.id]||0)<x.max && canAfford(S.res,costOf(x,S.owned)));
+      if(!opts.length) break;
+      const x = pick(opts); pay(S.res,costOf(x,S.owned)); S.owned[x.id]=(S.owned[x.id]||0)+1; S.built.push(x.id);
+      continue;
+    }
+    if(++S.stuck > 2){ S.wi++; S.stuck=0; }
+    break;
+  }
+}
+
+function startCampaign(side, diff){
+  const enemy = side==='def'?'att':'def';
+  G = {side, enemy, diff, day:1, final:false, P:newSide(side), A:newSide(enemy), log:[]};
+  G.A.plan = pick(Object.keys(AI_PLANS[enemy]));
+  const m = DIFF[diff].ai;
+  if(m>1) for(const r of RES) G.A.res[r] = Math.round(G.A.res[r]*1.2);
+  aiBuild(G.A,false);
+  G.log.unshift(side==='def'
+    ? 'Day 1. Riders bring word: an army six days west, with engines in its baggage train.'
+    : 'Day 1. The host breaks camp. Harrowmere lies six days east, behind its timber palisade.');
+  show('plan'); renderPlan();
+}
+function endDay(){
+  const m = DIFF[G.diff].ai;
+  const got = gather(G.P);
+  aiAssign(G.A); gather(G.A, m);
+  const parts = RES.filter(r=>got[r]).map(r=>`+${got[r]} ${RES_LABEL[r].toLowerCase()}`);
+  G.log.unshift(`Day ${G.day}. The crews brought in ${parts.length?parts.join(', '):'nothing'}.`);
+  const before = G.A.built.length;
+  G.P.today = {};
+  G.day++;
+  if(G.day > DAYS){ G.final = true; aiBuild(G.A,true); G.log.unshift(G.side==='def' ? 'Dawn. Their banners are on the ridge. Make your last preparations.' : 'Dawn. Harrowmere is in sight. Make your last preparations.'); }
+  else aiBuild(G.A,false);
+  rumour(G.A.built.slice(before));
+  renderPlan();
+}
+function rumour(ids){
+  const big = ids.filter(id=>!itemOf(G.enemy,id).unit);
+  if(!big.length && ids.length<3) return;
+  const d = G.diff;
+  if(big.length){
+    const it = itemOf(G.enemy, big[0]);
+    if(d==='easy') G.log.unshift(`Scouts saw the enemy finish: ${big.map(i=>itemOf(G.enemy,i).name.toLowerCase()).join(', ')}.`);
+    else if(G.enemy==='att') G.log.unshift(it.id==='mantlet' ? 'Scouts hear sawing and hammering in the enemy camp.' : 'Scouts report great timbers being dragged into the enemy camp.');
+    else G.log.unshift(it.id==='tower'||it.id==='wall' ? 'Scouts see masons at work on the castle.' : 'Smoke and hammering from inside the castle walls.');
+  } else G.log.unshift(G.enemy==='att' ? 'More men have joined the enemy host.' : 'More men have been seen on the castle walls.');
+}
+
+// ================= siege world (rules unchanged) =================
+let WD = null;
+let ents = {att:[], def:[]};
+let UID = 1;
+const inside = p => p.x > WX && p.y > NY && p.y < SY;
+function inMoat(p){
+  if(p.x < WX-44 || p.y < NY-44 || p.y > SY+44) return false;
+  if(p.x <= WX-10) return true;
+  return (p.y >= NY-44 && p.y <= NY-10) || (p.y >= SY+10 && p.y <= SY+44);
+}
+function segMid(s){ const c=(s.lo+s.hi)/2; return s.wall==='w' ? {x:WX,y:c} : {x:c,y:s.wall==='n'?NY:SY}; }
+function nearestOnSeg(s,p){ return s.wall==='w' ? {x:WX,y:clamp(p.y,s.lo,s.hi)} : {x:clamp(p.x,s.lo,s.hi), y:s.wall==='n'?NY:SY}; }
+function outward(wall){ return wall==='w'?{x:-1,y:0}:wall==='n'?{x:0,y:-1}:{x:0,y:1}; }
+function dockPoint(s){ const m=segMid(s), o=outward(s.wall); return {x:m.x+o.x*17, y:m.y+o.y*17}; }
+function alive(t){ return t && (t.kind ? t.hp>0 : !t.dead); }
+function gateSeg(){ return WD.segs.find(s=>s.gate); }
+
+function mkUnit(team,type,x,y){
+  const s = UNITS[type];
+  return {id:UID++, team, type, x, y, hp:s.hp, max:s.hp, cd:rnd()*s.cd, think:rnd()*0.3, mode:'auto',
+    ang: team==='att'?0:Math.PI, target:null, goal:null, order:null, sel:false, hitT:0, fireT:0, dead:false};
+}
+
+function buildWorld(D, A){
+  UID = 1;
+  const w = {t:0, limit:SIEGE_SECS, units:[], proj:[], parts:[], decals:[], segs:[], towers:[], oil:[],
+    moat:!!D.owned.moat, mantlets:A.owned.mantlet||0, tier:D.owned.wall||0, capture:0, over:false,
+    stats:{att:{start:0,lost:0}, def:{start:0,lost:0}}, works:{breaches:0,towers:0}, focus:null};
+  const segHp = 420*TIER_MULT[w.tier];
+  const wy = [NY,262,354,446,538,SY];
+  for(let i=0;i<5;i++){ const gate=i===2, hp=gate?650+300*(D.owned.gate||0):segHp; w.segs.push({kind:'seg', id:'w'+i, wall:'w', lo:wy[i], hi:wy[i+1], gate, hp, max:hp, dock:null}); }
+  const xs = [WX, 865, 970, 1075, CLIFF];
+  for(const wall of ['n','s']) for(let i=0;i<4;i++) w.segs.push({kind:'seg', id:wall+i, wall, lo:xs[i], hi:xs[i+1], gate:false, hp:segHp, max:segHp, dock:null});
+  w.focus = w.segs[rnd()<0.5?1:3];
+  for(let i=0;i<(D.owned.tower||0);i++){ const s=TOWER_SLOTS[i]; w.towers.push({kind:'tower', x:s.x, y:s.y, hp:TOWER_HP, max:TOWER_HP, cd:rnd()*TOWER_CD}); }
+  for(let i=0;i<(D.owned.oil||0);i++) w.oil.push({charges:3, cd:1+i*2.5});
+
+  const slots = [];
+  for(let i=0;i<16;i++) slots.push({x:WX+14, y:NY+18+i*(SY-NY-36)/15});
+  for(let i=0;i<7;i++){ slots.push({x:WX+40+i*55, y:NY+14}); slots.push({x:WX+40+i*55, y:SY-14}); }
+  const add = (team,type,x,y,extra) => { const u=mkUnit(team,type,x,y); Object.assign(u,extra||{}); w.units.push(u); w.stats[team].start++; return u; };
+  for(let i=0;i<(D.owned.archer||0);i++){ const s=slots[i%slots.length]; add('def','archer',s.x+(i>=slots.length?6:0),s.y,{slot:{x:s.x,y:s.y}}); }
+  for(let i=0;i<(D.owned.spear||0);i++){ const x=WX+38+Math.floor(i/6)*14, y=GATE_C+((i%6)-2.5)*14; add('def','spear',x,y,{post:{x,y}}); }
+  for(let i=0;i<(D.owned.maa||0);i++){ const x=KEEP.x-95-Math.floor(i/6)*15, y=KEEP.y+((i%6)-2.5)*15; add('def','maa',x,y,{post:{x,y}}); }
+  for(let i=0;i<(A.owned.inf||0);i++) add('att','inf',255-Math.floor(i/10)*14, 400+((i%10)-4.5)*14);
+  for(let i=0;i<(A.owned.archer||0);i++) add('att','archer',300-Math.floor(i/10)*12, 400+((i%10)-4.5)*15);
+  for(let i=0;i<(A.owned.sapper||0);i++) add('att','sapper',240-Math.floor(i/5)*13, 240+(i%5)*14);
+  const eY = [400,350,450];
+  for(let i=0;i<(A.owned.ram||0);i++) add('att','ram',380,eY[i]);
+  const tY = [300,500,220];
+  for(let i=0;i<(A.owned.stower||0);i++) add('att','stower',360,tY[i]);
+  const cY = [190,610,140,660];
+  for(let i=0;i<(A.owned.catapult||0);i++) add('att','catapult',330,cY[i]);
+  const bY = [260,540];
+  for(let i=0;i<(A.owned.treb||0);i++) add('att','treb',230,bY[i]);
+  return w;
+}
+
+function computeEntries(team){
+  const out = [];
+  for(const s of WD.segs){
+    let c=null, span=0;
+    if(s.hp<=0){ c=(s.lo+s.hi)/2; span=(s.hi-s.lo)/2 - 4; }
+    else if(team==='att' && s.dock && !s.dock.dead){ c=s.dockC; span=14; }
+    if(c===null) continue;
+    let o,i;
+    if(s.wall==='w'){ o={x:WX-24,y:c}; i={x:WX+24,y:c}; }
+    else if(s.wall==='n'){ o={x:c,y:NY-24}; i={x:c,y:NY+24}; }
+    else { o={x:c,y:SY+24}; i={x:c,y:SY-24}; }
+    out.push({seg:s, c, span, o, i});
+  }
+  return out;
+}
+function wallCrossing(a,b){
+  if((a.x<=WX)!==(b.x<=WX) && b.x!==a.x){ const t=(WX-a.x)/(b.x-a.x), y=a.y+(b.y-a.y)*t; if(y>NY && y<SY) return {wall:'w', c:y}; }
+  if((a.y<=NY)!==(b.y<=NY) && b.y!==a.y){ const t=(NY-a.y)/(b.y-a.y), x=a.x+(b.x-a.x)*t; if(x>WX) return {wall:'n', c:x}; }
+  if((a.y>=SY)!==(b.y>=SY) && b.y!==a.y){ const t=(SY-a.y)/(b.y-a.y), x=a.x+(b.x-a.x)*t; if(x>WX) return {wall:'s', c:x}; }
+  return null;
+}
+function canCross(a,b,team){
+  const cr = wallCrossing(a,b); if(!cr) return false;
+  for(const e of ents[team]) if(e.seg.wall===cr.wall && Math.abs(cr.c-e.c)<=e.span) return true;
+  return false;
+}
+function nearGap(u,e){
+  if(e.seg.wall==='w') return Math.abs(u.x-WX)<27 && Math.abs(u.y-e.c)<e.span;
+  const y = e.seg.wall==='n'?NY:SY; return Math.abs(u.y-y)<27 && Math.abs(u.x-e.c)<e.span;
+}
+function wallApproach(u,p){
+  if(!inside(u)){
+    if(u.y < NY && u.x > WX-20) return {x:clamp(p.x,WX+8,CLIFF-8), y:NY-14};
+    if(u.y > SY && u.x > WX-20) return {x:clamp(p.x,WX+8,CLIFF-8), y:SY+14};
+    return {x:WX-14, y:clamp(p.y,NY+8,SY-8)};
+  }
+  const dW=p.x<WX?WX-p.x:1e9, dN=p.y<NY?NY-p.y:1e9, dS=p.y>SY?p.y-SY:1e9, m=Math.min(dW,dN,dS);
+  if(m===dW) return {x:WX+14, y:clamp(p.y,NY+8,SY-8)};
+  if(m===dN) return {x:clamp(p.x,WX+8,CLIFF-8), y:NY+14};
+  return {x:clamp(p.x,WX+8,CLIFF-8), y:SY-14};
+}
+function tryPlace(u,nx,ny){
+  nx = clamp(nx, 6, W-6); ny = clamp(ny, 6, H-6);
+  if(nx > CLIFF-6 && ny > NY-30 && ny < SY+30) nx = CLIFF-6;
+  const np = {x:nx,y:ny};
+  if(inside(u)!==inside(np) && !canCross(u,np,u.team)) return false;
+  u.x = nx; u.y = ny; return true;
+}
+function moveTo(u,p,dt){
+  let g = p;
+  const ui = inside(u);
+  if(ui !== inside(p)){
+    let best=null, bd=1e9;
+    for(const e of ents[u.team]){ const near=ui?e.i:e.o; const d=dist(u,near)+dist(near,p); if(d<bd){bd=d;best=e;} }
+    if(best) g = nearGap(u,best) ? (ui?best.o:best.i) : (ui?best.i:best.o);
+    else g = wallApproach(u,p);
+  }
+  const dx=g.x-u.x, dy=g.y-u.y, d=Math.hypot(dx,dy);
+  if(d<0.5) return;
+  const s = UNITS[u.type];
+  let sp = s.speed; if(WD.moat && inMoat(u)) sp *= s.engine?0.3:0.5;
+  const st = Math.min(d, sp*dt);
+  const nx=u.x+dx/d*st, ny=u.y+dy/d*st;
+  u.ang = Math.atan2(dy,dx);
+  if(!tryPlace(u,nx,ny)){ if(!tryPlace(u,nx,u.y)) tryPlace(u,u.x,ny); }
+}
+
+function onWallWalk(u){ return u.team==='def' && inside(u) && (u.x<WX+30 || u.y<NY+30 || u.y>SY-30); }
+function effRange(u){ const s=UNITS[u.type]; return s.range + (s.ranged && onWallWalk(u) ? 35 : 0); }
+function canHitUnits(u){ const s=UNITS[u.type]; return !(u.type==='ram' || u.type==='stower'); }
+function acquire(u, radius){
+  const s = UNITS[u.type], melee = !s.ranged && !s.artillery, ui = inside(u);
+  let best=null, bs=1e9;
+  for(const o of WD.units){
+    if(o.dead || o.team===u.team) continue;
+    if(melee && inside(o)!==ui) continue;
+    const d = dist(u,o) - UNITS[o.type].r;
+    if(d > radius) continue;
+    let score = d;
+    if(s.ranged && UNITS[o.type].engine) score += 400;
+    if(s.artillery && !UNITS[o.type].engine) score += 0;
+    if(score < bs){ bs=score; best=o; }
+  }
+  return best;
+}
+function structPoint(st,u){
+  if(st.kind==='seg'){ const p=nearestOnSeg(st,u), o=outward(st.wall), k=inside(u)?-8:8; return {x:p.x+o.x*k, y:p.y+o.y*k}; }
+  const a = Math.atan2(u.y-st.y, u.x-st.x); return {x:st.x+Math.cos(a)*20, y:st.y+Math.sin(a)*20};
+}
+function artyAim(st,u){
+  if(st.kind==='seg'){ const p=nearestOnSeg(st,u); if(st.wall==='w') p.y=clamp(p.y,st.lo+10,st.hi-10); else p.x=clamp(p.x,st.lo+10,st.hi-10); return p; }
+  return {x:st.x, y:st.y};
+}
+function pickArtyTarget(u){
+  if(u.target && u.target.kind && u.target.hp>0) return u.target;
+  const towers = WD.towers.filter(t=>t.hp>0);
+  const breached = WD.segs.some(s=>s.hp<=0);
+  let focus = WD.focus && WD.focus.hp>0 ? WD.focus : null;
+  if(!focus && !breached){
+    let bd=1e9; for(const s of WD.segs) if(s.wall==='w' && !s.gate && s.hp>0){ const d=dist(segMid(s),segMid(WD.focus)); if(d<bd){bd=d;focus=s;} }
+    if(focus) WD.focus = focus;
+  }
+  let best=null, bd=1e9;
+  if(focus){ for(const t of towers){ const d=dist(t,segMid(focus)); if(d<200 && d<bd){bd=d;best=t;} } if(best) return best; return focus; }
+  for(const t of towers){ const d=dist(t,u); if(d<bd){bd=d;best=t;} }
+  if(best) return best;
+  for(const s of WD.segs) if(s.hp>0 && s.wall==='w'){ const d=dist(segMid(s),u); if(d<bd){bd=d;best=s;} }
+  return best;
+}
+function pickDockSeg(u){
+  const claimed = s => WD.units.some(o=>o!==u && !o.dead && o.type==='stower' && o.dockSeg===s);
+  let best=null, bd=1e9;
+  for(const pass of [0,1]){
+    for(const s of WD.segs){
+      if(s.hp<=0 || s.gate || claimed(s)) continue;
+      if(pass===0 && s.wall!=='w') continue;
+      const d = dist(u,dockPoint(s)); if(d<bd){bd=d;best=s;}
+    }
+    if(best) return best;
+  }
+  return null;
+}
+function pickWallTarget(u, preferGate){
+  const g = gateSeg();
+  if(preferGate && g.hp>0) return g;
+  let best=null, bd=1e9;
+  for(const s of WD.segs){ if(s.hp<=0 || (s.gate && !preferGate)) continue; const d=dist(nearestOnSeg(s,u),u) + (s===WD.focus?-80:0); if(d<bd){bd=d;best=s;} }
+  return best;
+}
+function keepSpot(u){ if(!u.kp) u.kp={x:KEEP.x-20+rnd()*40, y:KEEP.y-30+rnd()*60}; return u.kp; }
+
+function setHold(u){ u.mode='hold'; u.holdPt={x:u.x,y:u.y}; u.order=null; u.target=null; u.goal=null; }
+
+function decide(u){
+  const s = UNITS[u.type];
+  if(u.type==='stower' && u.docked){ u.goal=null; u.target=null; return; }
+  switch(u.mode){
+    case 'move': u.target=null; u.goal=u.order; if(dist(u,u.order)<7) setHold(u); return;
+    case 'attack': if(!alive(u.order)) { setHold(u); return; } u.target=u.order; u.goal=null; return;
+    case 'dock': u.dockSeg=u.order; u.goal=dockPoint(u.order); u.target=null; if(u.order.hp<=0) setHold(u); return;
+    case 'amove': {
+      const t = canHitUnits(u) ? acquire(u, s.ranged||s.artillery ? effRange(u) : 90) : null;
+      u.target=t; u.goal=u.order; if(!t && dist(u,u.order)<8) setHold(u); return;
+    }
+    case 'hold': {
+      let t = null;
+      if(s.artillery){ t = acquire(u,s.range); if(!t){ let bd=1e9; for(const st of [...WD.towers,...WD.segs]) if(st.hp>0){ const d=dist(u,artyAim(st,u)); if(d<=s.range && d<bd){bd=d;t=st;} } } }
+      else if(u.type==='ram'){ const g=gateSeg(); if(g.hp>0 && dist(u,structPoint(g,u))<40) t=g; }
+      else if(canHitUnits(u)){ t = acquire(u, s.ranged ? effRange(u) : 45); if(t && !s.ranged && dist(t,u.holdPt)>90) t=null; }
+      u.target=t; u.goal = (!t && dist(u,u.holdPt)>8) ? u.holdPt : null; return;
+    }
+  }
+  if(u.team==='att') autoAtt(u, s); else autoDef(u, s);
+}
+function autoAtt(u, s){
+  u.goal = null;
+  switch(u.type){
+    case 'catapult': case 'treb': {
+      u.target = pickArtyTarget(u);
+      if(!u.target) u.target = acquire(u, s.range);
+      return;
+    }
+    case 'ram': { const g=gateSeg(); u.target = g.hp>0 ? g : null; return; }
+    case 'stower': {
+      if(!u.dockSeg || u.dockSeg.hp<=0) u.dockSeg = pickDockSeg(u);
+      u.target=null; u.goal = u.dockSeg ? dockPoint(u.dockSeg) : null; return;
+    }
+    case 'sapper': {
+      const t = acquire(u,40); if(t){ u.target=t; return; }
+      if(ents.att.length && WD.segs.filter(x=>x.hp<=0).length>=2){ u.target=null; u.goal=keepSpot(u); return; }
+      u.target = pickWallTarget(u,false); return;
+    }
+    case 'archer': {
+      if(!WD.assault){ u.target = acquire(u, s.range*0.6); u.goal = {x:500, y:clamp(u.y,NY+30,SY-30)}; return; }
+      const t = acquire(u, effRange(u)); if(t){ u.target=t; return; }
+      u.target=null;
+      u.goal = ents.att.length ? keepSpot(u) : {x:WX-165, y:clamp(u.y,NY+30,SY-30)};
+      return;
+    }
+    default: {
+      const t = acquire(u,80); if(t){ u.target=t; return; }
+      u.target = null;
+      if(WD.assault && ents.att.length){ u.goal = keepSpot(u); return; }
+      if(WD.assault){ u.target = pickWallTarget(u,true); return; }
+      u.goal = {x:470, y:clamp(u.y,NY+20,SY-20)};
+    }
+  }
+}
+function autoDef(u, s){
+  if(u.type==='archer'){
+    const t = acquire(u, effRange(u)); u.target=t;
+    u.goal = t ? null : (u.slot||u.post);
+    return;
+  }
+  const near = acquire(u,70); if(near){ u.target=near; u.goal=null; return; }
+  let inv=null, bd=1e9;
+  for(const o of WD.units) if(!o.dead && o.team==='att' && inside(o) && !UNITS[o.type].engine){ const d=dist(o,u); if(d<bd){bd=d;inv=o;} }
+  const reach = u.type==='maa' ? 320 : 520;
+  if(inv && bd<reach){ u.target=inv; u.goal=null; return; }
+  u.target=null;
+  const es = ents.att;
+  if(es.length && (u.type==='spear' || u.id%2===0)){ const e=es[u.id%es.length]; u.goal={x:e.i.x+((u.id*7)%15)-7, y:e.i.y+((u.id*11)%15)-7}; return; }
+  u.goal = u.post;
+}
+
+function hurt(u, dmg, kind){
+  if(u.dead) return;
+  const s = UNITS[u.type];
+  if(kind==='arrow'){
+    if(s.arrowResist) dmg *= 1-s.arrowResist;
+    if(u.team==='att') dmg *= 1-0.1*WD.mantlets;
+    if(onWallWalk(u)) dmg *= 0.5;
+  }
+  if(kind==='melee' && s.armor) dmg *= 1-s.armor;
+  u.hp -= dmg; u.hitT = 0.12;
+  if(u.hp <= 0){
+    u.dead = true; WD.stats[u.team].lost++;
+    burst(u.x,u.y, s.engine?'#6b4a2c':'#7a1f17', s.engine?14:6, s.engine?60:30);
+    WD.decals.push({x:u.x,y:u.y,r:s.engine?10:3.5,c:s.engine?'rgba(40,28,16,.75)':'rgba(70,18,12,.55)'});
+    if(WD.decals.length>400) WD.decals.shift();
+    if(u.type==='stower' && u.docked && u.dockSeg){ u.dockSeg.dock=null; toast('A siege tower has burned.'); }
+  }
+}
+function hurtStruct(st, dmg){
+  if(st.hp<=0) return;
+  st.hp -= dmg;
+  if(st.hp <= 0){
+    st.hp = 0;
+    if(st.kind==='seg'){ WD.works.breaches++; toast(st.gate ? 'The gate has been smashed open!' : `The ${({w:'west',n:'north',s:'south'})[st.wall]} wall is breached!`); const m=segMid(st); burst(m.x,m.y,'#9a917f',22,70); }
+    else { WD.works.towers++; toast('A tower has fallen.'); burst(st.x,st.y,'#9a917f',22,70); }
+  }
+}
+function fireArrow(src, tgt, dmg, team){ WD.proj.push({kind:'arrow', x:src.x, y:src.y, t:tgt, dmg, team}); }
+function fireStone(u, p){
+  const s = UNITS[u.type], sc = u.type==='treb'?16:12;
+  const to = {x:p.x+(rnd()-0.5)*2*sc, y:p.y+(rnd()-0.5)*2*sc};
+  const d = dist(u,to);
+  WD.proj.push({kind:'stone', x0:u.x, y0:u.y, to, t:0, dur:Math.max(0.6,d/260), dmg:s.dmg, sdmg:s.sdmg, splash:s.splash, team:u.team, big:u.type==='treb'});
+}
+function impact(p){
+  let bs=null, bd=1e9;
+  for(const s of WD.segs) if(s.hp>0){ const d=dist(nearestOnSeg(s,p.to),p.to); if(d<bd){bd=d;bs=s;} }
+  if(bs && bd < p.splash*0.7) hurtStruct(bs, p.sdmg);
+  for(const t of WD.towers) if(t.hp>0 && dist(t,p.to) < p.splash*0.5+17) hurtStruct(t, p.sdmg);
+  for(const u of WD.units) if(!u.dead && u.team!==p.team && dist(u,p.to) < p.splash) hurt(u, p.dmg, 'stone');
+  burst(p.to.x, p.to.y, '#a59a82', p.big?14:9, 45);
+  WD.decals.push({x:p.to.x,y:p.to.y,r:p.big?7:5,c:'rgba(60,48,32,.35)'});
+}
+function attack(u, t, tp){
+  const s = UNITS[u.type];
+  u.ang = Math.atan2(tp.y-u.y, tp.x-u.x);
+  if(u.cd > 0) return;
+  if(s.artillery){ if(s.minRange && dist(u,tp)<s.minRange) return; fireStone(u, tp); u.cd=s.cd; u.fireT=0.7; return; }
+  if(s.ranged){ if(t.kind) return; fireArrow(u, t, s.dmg, u.team); u.cd=s.cd*(0.9+rnd()*0.2); u.fireT=0.3; return; }
+  if(t.kind){
+    const dmg = u.type==='ram' ? (t.gate ? s.gateDmg : s.wall) : s.wall;
+    if(!dmg){ u.target=null; return; }
+    hurtStruct(t, dmg); u.cd=s.cd; u.fireT=0.35;
+    if(u.type==='ram') burst(tp.x,tp.y,'#8a6a44',5,40);
+    return;
+  }
+  let dmg = s.dmg; if(s.vsEngine && UNITS[t.type].engine) dmg *= s.vsEngine;
+  if(u.team==='def' && inside(u)) dmg *= 1.1;
+  hurt(t, dmg, 'melee'); u.cd = s.cd*(0.9+rnd()*0.2); u.fireT=0.2;
+}
+
+function stepUnit(u, dt){
+  const s = UNITS[u.type];
+  u.cd -= dt; u.think -= dt; if(u.hitT>0) u.hitT-=dt; if(u.fireT>0) u.fireT-=dt;
+  if(u.think <= 0){ u.think = 0.3 + rnd()*0.1; decide(u); }
+  if(u.type==='stower'){
+    if(u.docked) return;
+    if(u.dockSeg && u.dockSeg.hp>0 && dist(u,dockPoint(u.dockSeg)) < 5){
+      u.docked = true; u.dockSeg.dock = u; u.dockSeg.dockC = (u.dockSeg.lo+u.dockSeg.hi)/2;
+      const dp = dockPoint(u.dockSeg); u.x=dp.x; u.y=dp.y; u.ang=Math.atan2(-outward(u.dockSeg.wall).y,-outward(u.dockSeg.wall).x);
+      toast('A siege tower has reached the wall!'); return;
+    }
+  }
+  let t = u.target;
+  if(t && !alive(t)){ u.target = t = null; }
+  if(t){
+    let tp, reach;
+    if(t.kind){ tp = s.artillery ? artyAim(t,u) : structPoint(t,u); reach = (s.artillery ? s.range : s.range+4); }
+    else { tp = t; reach = effRange(u) + UNITS[t.type].r + (s.ranged||s.artillery ? 0 : s.r); }
+    const d = dist(u,tp);
+    if(d <= reach && !(t.kind && !s.artillery && inside(u)!==inside(tp))){ attack(u,t,tp); return; }
+    if(s.artillery && t.kind) { moveTo(u, tp, dt); return; }
+    moveTo(u, tp, dt); return;
+  }
+  if(u.goal && dist(u,u.goal) > 3) moveTo(u, u.goal, dt);
+}
+
+function separate(){
+  const us = WD.units, n = us.length;
+  for(let i=0;i<n;i++){
+    const a = us[i]; if(a.dead) continue;
+    const sa = UNITS[a.type];
+    for(let j=i+1;j<n;j++){
+      const b = us[j]; if(b.dead) continue;
+      const sb = UNITS[b.type];
+      if(!!sa.engine !== !!sb.engine) continue;
+      const dx=b.x-a.x, dy=b.y-a.y, R=sa.r+sb.r;
+      if(Math.abs(dx)>R || Math.abs(dy)>R) continue;
+      const d2 = dx*dx+dy*dy; if(d2>=R*R) continue;
+      const d = Math.sqrt(d2)||0.01, ov=(R-d)*0.5, nx=dx/d||1, ny=dy/d;
+      const fa = a.docked?0:(b.docked?2:1), fb = b.docked?0:(a.docked?2:1);
+      if(fa) tryPlace(a, a.x-nx*ov*fa*0.8, a.y-ny*ov*fa*0.8);
+      if(fb) tryPlace(b, b.x+nx*ov*fb*0.8, b.y+ny*ov*fb*0.8);
+    }
+  }
+}
+
+function step(dt){
+  const w = WD;
+  w.t += dt;
+  ents.att = computeEntries('att'); ents.def = computeEntries('def');
+  if(!w.assault){
+    const n = ents.att.length;
+    const engines = w.units.some(o=>o.team==='att' && (o.type==='ram'||o.type==='stower'||UNITS[o.type].artillery));
+    const broken = w.segs.some(s=>s.hp<=0);
+    if((n>=2 && broken) || n>=3 || (n>=1 && w.t>90) || w.t>140 || !engines){ w.assault = true; if(w.playerTeam==='def') toast('The enemy is storming the walls!'); }
+  }
+  for(const u of w.units) if(!u.dead) stepUnit(u, dt);
+  separate();
+  for(const t of w.towers){
+    if(t.hp<=0) continue; t.cd -= dt; if(t.cd>0) continue;
+    let best=null, bs=1e9;
+    for(const u of w.units){ if(u.dead||u.team!=='att') continue; const d=dist(u,t); if(d>TOWER_RANGE) continue; const sc=d+(UNITS[u.type].engine?300:0); if(sc<bs){bs=sc;best=u;} }
+    if(best){ fireArrow(t, best, TOWER_DMG, 'def'); t.cd = TOWER_CD; } else t.cd = 0.3;
+  }
+  const gp = {x:WX-22, y:GATE_C};
+  for(const o of w.oil){
+    o.cd -= dt; if(o.charges<=0 || o.cd>0) continue;
+    const vic = w.units.filter(u=>!u.dead && u.team==='att' && dist(u,gp)<70);
+    if(vic.length>=3 || vic.some(v=>UNITS[v.type].engine)){
+      for(const v of vic) hurt(v, 45, 'oil');
+      o.charges--; o.cd = 7; burst(gp.x-10, gp.y, '#d08a2a', 24, 50, 24); burst(gp.x-10, gp.y, '#2b2014', 12, 30, 24);
+      toast(o.charges ? 'Boiling oil poured on the gate!' : 'Boiling oil poured. That cauldron is empty.');
+    } else o.cd = 0.3;
+  }
+  for(let i=w.proj.length-1;i>=0;i--){
+    const p = w.proj[i];
+    if(p.kind==='arrow'){
+      if(p.t.dead){ w.proj.splice(i,1); continue; }
+      const dx=p.t.x-p.x, dy=p.t.y-p.y, d=Math.hypot(dx,dy), sp=420*dt;
+      if(d<=sp+3){ hurt(p.t, p.dmg, 'arrow'); w.proj.splice(i,1); continue; }
+      p.x += dx/d*sp; p.y += dy/d*sp; p.a = Math.atan2(dy,dx);
+    } else {
+      p.t += dt; if(p.t >= p.dur){ impact(p); w.proj.splice(i,1); }
+    }
+  }
+  for(let i=w.parts.length-1;i>=0;i--){ const q=w.parts[i]; q.life-=dt; if(q.life<=0){ w.parts.splice(i,1); continue; } q.x+=q.vx*dt; q.y+=q.vy*dt; q.vx*=0.92; q.vy*=0.92; if(q.h!==undefined){ q.h+=q.vh*dt; q.vh-=110*dt; if(q.h<0.6){q.h=0.6;q.vh=0;} } }
+  if(w.units.some(u=>u.dead)) w.units = w.units.filter(u=>!u.dead);
+  let a=0, d=0;
+  for(const u of w.units) if(dist(u,KEEP) < KEEP.r){ if(u.team==='def') d++; else if(!UNITS[u.type].engine) a++; }
+  if(a && !d) w.capture += dt; else if(!a) w.capture = Math.max(0, w.capture - dt*0.5);
+  w.contested = a>0 && d>0;
+  const attFoot = w.units.filter(u=>u.team==='att' && !UNITS[u.type].engine).length;
+  if(w.capture >= CAPTURE_SECS) finish('att', 'capture');
+  else if(attFoot === 0) finish('def', 'routed');
+  else if(w.t >= w.limit) finish('def', 'time');
+}
+// particles: the 2D maps ignore height; the 3D field uses h/vh (h0 lifts oil to the gate top)
+function burst(x,y,c,n,sp,h0){
+  if(WD.headless) return;
+  for(let i=0;i<n;i++){ const a=rnd()*TAU, v=sp*(0.3+rnd()); WD.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:0.4+rnd()*0.5,max:0.9,c,s:1.5+rnd()*2,h:(h0||2)+Math.random()*5,vh:15+Math.random()*sp*0.9}); }
+}
+
+// ================= 2D rendering (start map and planning preview) =================
+let groundCv = null;
+function makeGround(flat){
+  const c = document.createElement('canvas'); c.width=W; c.height=H;
+  const g = c.getContext('2d'), r = mulberry32(7);
+  g.fillStyle='#5d7140'; g.fillRect(0,0,W,H);
+  for(let i=0;i<14000;i++){ const x=r()*W, y=r()*H, k=r(); g.fillStyle = k<.33?'#667b47':k<.66?'#53673a':'#6f8150'; g.fillRect(x,y,2+r()*3,1+r()*2); }
+  g.strokeStyle='rgba(150,124,82,.85)'; g.lineWidth=34; g.lineCap='round';
+  g.beginPath(); g.moveTo(-20,430); g.bezierCurveTo(200,380,420,440,WX-30,GATE_C); g.stroke();
+  g.strokeStyle='rgba(120,98,62,.35)'; g.lineWidth=2;
+  for(let i=0;i<5;i++){ g.beginPath(); g.moveTo(-20,422+i*4); g.bezierCurveTo(200,372+i*4,420,432+i*4,WX-30,GATE_C-8+i*4); g.stroke(); }
+  g.fillStyle='#857559'; g.fillRect(WX,NY,CLIFF-WX,SY-NY);
+  for(let i=0;i<2600;i++){ const x=WX+r()*(CLIFF-WX), y=NY+r()*(SY-NY); g.fillStyle=r()<.5?'#7b6c52':'#8f7f62'; g.fillRect(x,y,3+r()*5,2+r()*3); }
+  g.strokeStyle='rgba(70,58,40,.35)'; g.lineWidth=1;
+  for(let x=WX+30;x<CLIFF;x+=30) for(let y=NY+15;y<SY;y+=30){ if(r()<.5) g.strokeRect(x+r()*6,y+r()*6,18+r()*8,12+r()*6); }
+  g.fillStyle='#2d5363'; g.fillRect(CLIFF,0,W-CLIFF,H);
+  for(let i=0;i<80;i++){ g.fillStyle='rgba(200,225,230,.18)'; g.fillRect(CLIFF+4+r()*14,r()*H,4+r()*6,1); }
+  g.fillStyle='#4a4237'; for(let y=0;y<H;y+=6){ g.fillRect(CLIFF-3-r()*4,y,7+r()*4,6); }
+  if(flat){
+    // 3D field: soft keep-yard paving and tree shade instead of drawn trees and tents
+    g.fillStyle='#9a8d72'; g.beginPath(); g.arc(KEEP.x,KEEP.y,KEEP.r+8,0,TAU); g.fill();
+    g.strokeStyle='rgba(70,58,40,.4)'; for(let k=0;k<5;k++){ g.beginPath(); g.arc(KEEP.x,KEEP.y,14+k*13,0,TAU); g.stroke(); }
+    return c;
+  }
+  const tree = (x,y,s) => { g.fillStyle='rgba(0,0,0,.22)'; g.beginPath(); g.arc(x+3,y+4,s,0,TAU); g.fill(); g.fillStyle=r()<.5?'#33472a':'#3c5230'; g.beginPath(); g.arc(x,y,s,0,TAU); g.fill(); g.fillStyle='rgba(120,150,80,.25)'; g.beginPath(); g.arc(x-s*.3,y-s*.3,s*.5,0,TAU); g.fill(); };
+  for(let i=0;i<150;i++){ const top=r()<.5; const x=r()*(WX-80), y=top? r()*95 : H-r()*95; tree(x,y,7+r()*9); }
+  for(let i=0;i<40;i++){ const top=r()<.5; const x=WX+r()*(CLIFF-WX-20), y=top? r()*(NY-70) : H-r()*(H-SY-70); tree(x,y,6+r()*8); }
+  for(let i=0;i<22;i++){
+    const x=40+r()*170, y=210+r()*380; if(Math.abs(y-415)<30) continue;
+    g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(x-9,y+7); g.lineTo(x+12,y+7); g.lineTo(x+3,y-5); g.fill();
+    g.fillStyle=r()<.3?'#c9b48a':'#ddcfa8'; g.beginPath(); g.moveTo(x-10,y+5); g.lineTo(x+10,y+5); g.lineTo(x,y-9); g.closePath(); g.fill();
+    g.strokeStyle='#7a6440'; g.lineWidth=1; g.beginPath(); g.moveTo(x,y-9); g.lineTo(x,y+5); g.stroke();
+  }
+  g.fillStyle='#3a2a1a'; g.beginPath(); g.arc(130,330,5,0,TAU); g.fill(); g.fillStyle='#e08a2a'; g.beginPath(); g.arc(130,330,2.5,0,TAU); g.fill();
+  return c;
+}
+function drawMoat(g){
+  g.fillStyle='#3d6a78';
+  g.fillRect(WX-44, NY-44, 34, SY-NY+88);
+  g.fillRect(WX-44, NY-44, CLIFF-WX+44, 34);
+  g.fillRect(WX-44, SY+10, CLIFF-WX+44, 34);
+  g.strokeStyle='rgba(210,230,235,.25)'; g.lineWidth=1;
+  g.strokeRect(WX-44+.5, NY-44+.5, CLIFF-WX+44, SY-NY+88);
+  g.fillStyle='#4b3621'; g.fillRect(WX-14, GATE_C-26, 6, 52);
+}
+function wallColor(tier){ return ['#7a5634','#958e80','#6d685f'][tier]; }
+function drawSeg(g, s, tier){
+  const a = s.wall==='w' ? {x:WX,y:s.lo} : {x:s.lo,y:s.wall==='n'?NY:SY};
+  const b = s.wall==='w' ? {x:WX,y:s.hi} : {x:s.hi,y:s.wall==='n'?NY:SY};
+  const vert = s.wall==='w';
+  if(s.hp <= 0){
+    const r = mulberry32(s.id.charCodeAt(0)*31+s.id.charCodeAt(1));
+    for(let i=0;i<26;i++){ const t=r(); const x=a.x+(b.x-a.x)*t+(r()-.5)*(vert?22:6), y=a.y+(b.y-a.y)*t+(r()-.5)*(vert?6:22); g.fillStyle=r()<.5?wallColor(tier):'#5b5448'; g.fillRect(x-2,y-2,3+r()*4,3+r()*4); }
+    return;
+  }
+  if(s.gate){
+    g.fillStyle='#4d4a44'; g.fillRect(WX-11, s.lo, 22, s.hi-s.lo);
+    g.fillStyle='#5c3d22'; g.fillRect(WX-6, s.lo+14, 12, s.hi-s.lo-28);
+    g.strokeStyle='#2c2a26'; g.lineWidth=1.5; g.strokeRect(WX-11, s.lo, 22, s.hi-s.lo);
+    g.strokeStyle='rgba(30,30,30,.7)'; g.lineWidth=1;
+    for(let k=1;k<=Math.min(3,1+(s.max-650)/300);k++){ const y=s.lo+14+k*(s.hi-s.lo-28)/((1+(s.max-650)/300)+1); g.beginPath(); g.moveTo(WX-6,y); g.lineTo(WX+6,y); g.stroke(); }
+    g.beginPath(); g.moveTo(WX-6,GATE_C); g.lineTo(WX+6,GATE_C); g.stroke();
+  } else {
+    g.strokeStyle = wallColor(tier); g.lineWidth = tier===0?9:12; g.lineCap='butt';
+    g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke();
+    g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=1; g.beginPath();
+    const o = outward(s.wall), off = (tier===0?4.5:6);
+    g.moveTo(a.x+o.x*off,a.y+o.y*off); g.lineTo(b.x+o.x*off,b.y+o.y*off); g.stroke();
+    g.fillStyle = tier===0 ? '#5b3d22' : 'rgba(0,0,0,.28)';
+    const len = vert? b.y-a.y : b.x-a.x;
+    for(let k=4;k<len;k+=9){ const x=vert?a.x+o.x*(off+1):a.x+k, y=vert?a.y+k:a.y+o.y*(off+1); g.fillRect(x-2,y-2,4,4); }
+  }
+}
+function drawTower(g,t){
+  g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.arc(t.x+4,t.y+5,18,0,TAU); g.fill();
+  g.fillStyle='#8e877a'; g.beginPath(); g.arc(t.x,t.y,17,0,TAU); g.fill();
+  g.strokeStyle='#4a453d'; g.lineWidth=1.5; g.stroke();
+  g.fillStyle='#6f695e'; for(let k=0;k<10;k++){ const a=k/10*TAU; g.fillRect(t.x+Math.cos(a)*14-2,t.y+Math.sin(a)*14-2,4,4); }
+  g.fillStyle='#a49d8f'; g.beginPath(); g.arc(t.x,t.y,9,0,TAU); g.fill();
+  g.fillStyle=COL.def; g.beginPath(); g.arc(t.x,t.y,3.5,0,TAU); g.fill();
+}
+function drawKeep(g){
+  const k=KEEP;
+  g.fillStyle='rgba(0,0,0,.3)'; g.fillRect(k.x-32,k.y-30,70,70);
+  g.fillStyle='#8a8375'; g.fillRect(k.x-35,k.y-35,70,70);
+  g.strokeStyle='#4a453d'; g.lineWidth=2; g.strokeRect(k.x-35,k.y-35,70,70);
+  g.fillStyle='#a19a8b'; g.fillRect(k.x-24,k.y-24,48,48);
+  g.fillStyle='#6f695e'; for(let i=0;i<4;i++){ const cx=k.x+(i%2?28:-28), cy=k.y+(i<2?-28:28); g.beginPath(); g.arc(cx,cy,8,0,TAU); g.fill(); }
+  g.strokeStyle='#3a2a1a'; g.lineWidth=1.5; g.beginPath(); g.moveTo(k.x,k.y); g.lineTo(k.x,k.y-22); g.stroke();
+  g.fillStyle = COL.def; g.beginPath(); g.moveTo(k.x,k.y-22); g.lineTo(k.x+14,k.y-17); g.lineTo(k.x,k.y-12); g.fill();
+}
+function drawUnit(g,u){
+  const s = UNITS[u.type], col = COL[u.team], dk = u.team==='att'?COL.attDk:COL.defDk;
+  g.save(); g.translate(u.x,u.y);
+  if(s.engine){
+    g.rotate(u.ang);
+    g.fillStyle='rgba(0,0,0,.3)'; g.fillRect(-s.r+3,-s.r*.7+4,s.r*2,s.r*1.4);
+    g.fillStyle='#6d4c2f'; g.fillRect(-s.r,-s.r*.6,s.r*2,s.r*1.2);
+    g.strokeStyle='#3a2716'; g.lineWidth=1; g.strokeRect(-s.r,-s.r*.6,s.r*2,s.r*1.2);
+    g.fillStyle=col; g.fillRect(-s.r,-s.r*.6,4,s.r*1.2);
+    g.restore(); return;
+  }
+  g.fillStyle='rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(1.5,2.5,s.r,s.r*.75,0,0,TAU); g.fill();
+  g.fillStyle = col; g.beginPath(); g.arc(0,0,s.r,0,TAU); g.fill();
+  g.strokeStyle=dk; g.lineWidth=1.3; g.stroke();
+  g.restore();
+}
+function drawWorld(g, w){
+  if(!groundCv) groundCv = makeGround(false);
+  g.drawImage(groundCv,0,0);
+  if(w.moat) drawMoat(g);
+  drawKeep(g);
+  for(const s of w.segs) drawSeg(g, s, w.tier);
+  g.fillStyle = wallColor(w.tier); for(const [x,y] of [[WX,NY],[WX,SY]]){ g.fillRect(x-7,y-7,14,14); }
+  for(const t of w.towers) drawTower(g,t);
+  const us = w.units.slice().sort((a,b)=>(UNITS[b.type].engine?1:0)-(UNITS[a.type].engine?1:0) || a.y-b.y);
+  for(const u of us) drawUnit(g,u);
+}
+function paint(cv2, w){
+  const dpr = Math.min(2, window.devicePixelRatio||1);
+  const cw = cv2.clientWidth, ch = cv2.clientHeight;
+  if(!cw || !ch) return null;
+  if(cv2.width !== Math.round(cw*dpr) || cv2.height !== Math.round(ch*dpr)){ cv2.width=Math.round(cw*dpr); cv2.height=Math.round(ch*dpr); }
+  const g = cv2.getContext('2d');
+  const s = Math.min(cw/W, ch/H), ox=(cw-W*s)/2, oy=(ch-H*s)/2;
+  g.setTransform(1,0,0,1,0,0); g.fillStyle='#14110d'; g.fillRect(0,0,cv2.width,cv2.height);
+  g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);
+  g.save(); g.beginPath(); g.rect(0,0,W,H); g.clip();
+  drawWorld(g, w);
+  g.restore();
+  return {s,ox,oy};
+}
+
+// ================= 3D battlefield =================
+const T3 = window.THREE;
+const LOW = matchMedia('(pointer:coarse)').matches || Math.min(screen.width,screen.height) < 700;
+const X3 = x => x - W/2, Z3 = y => y - H/2;
+const WALL_H = [20,28,32];
+const DONJON = {x:1150, y:400};
+let R = null;
+const cam = {theta:-1.15, phi:0.92, r:950, tx:140, tz:0};
+let camGoal = null, viewIdx = 0;
+const VIEWS_ATT = [
+  {theta:-1.15, phi:0.92, r:950, tx:120, tz:0},
+  {theta:-1.45, phi:1.12, r:380, tx:X3(WX)-10, tz:0},
+  {theta:-0.6, phi:1.02, r:520, tx:X3(500), tz:60},
+  {theta:0, phi:0.08, r:1150, tx:0, tz:0},
+];
+const VIEWS_DEF = [
+  {theta:1.95, phi:0.95, r:950, tx:80, tz:0},
+  {theta:-1.55, phi:1.1, r:400, tx:X3(WX)-10, tz:0},
+  {theta:2.4, phi:1.05, r:430, tx:X3(KEEP.x), tz:0},
+  {theta:0, phi:0.08, r:1150, tx:0, tz:0},
+];
+const views = () => G && G.side==='def' ? VIEWS_DEF : VIEWS_ATT;
+
+let M = null, GEO = null;
+function initMaterials(){
+  const L = (c,o) => new T3.MeshLambertMaterial(Object.assign({color:c}, o||{}));
+  M = {
+    wood:L(0x7a5634), woodDk:L(0x4a321c), woodLt:L(0x8f6a40), stone:L(0x958e80), stoneDk:L(0x6d685f), stoneLt:L(0xa49d8f),
+    rubble:L(0x5b5448), iron:L(0x3d3833), steel:L(0x9a9da2), skin:L(0xd9b38c), cloth:L(0xddcfa8), door:L(0x5c3d22),
+    att:L(0xb5402f), def:L(0x3a6896), attDk:L(0x5e1a12), defDk:L(0x16314d), flash:L(0xfff2e0),
+    leaf:L(0xffffff), trunk:L(0x4a3522), tent:L(0xddcfa8), fire:new T3.MeshBasicMaterial({color:0xf0a040}),
+    water:new T3.MeshPhongMaterial({color:0x3d6a78, shininess:90, specular:0x6688aa, transparent:true, opacity:.9}),
+    sea:new T3.MeshPhongMaterial({color:0x2d5363, shininess:12, specular:0x1a2a30}),
+    cliff:L(0x4a4237), land:L(0x56693b), road:L(0x8a7450),
+    arrow:new T3.MeshBasicMaterial({color:0xefe2c0}), stoneBall:L(0xbdb3a0),
+    sel:new T3.MeshBasicMaterial({color:0xf6e7a8, transparent:true, opacity:.9, depthWrite:false}),
+    barBg:new T3.MeshBasicMaterial({color:0x000000, transparent:true, opacity:.6, depthWrite:false}),
+    ringZone:new T3.MeshBasicMaterial({color:0xf3ead2, transparent:true, opacity:.35, depthWrite:false, side:T3.DoubleSide}),
+    ringCap:new T3.MeshBasicMaterial({color:0xb5402f, transparent:true, opacity:.95, depthWrite:false, side:T3.DoubleSide}),
+  };
+  const sh = g => { g.userData.shared = true; return g; };
+  GEO = {
+    box: sh(new T3.BoxGeometry(1,1,1)),
+    body: sh(new T3.CylinderGeometry(3,3.8,8,8).translate(0,5,0)),
+    head: sh(new T3.SphereGeometry(2.3,10,8).translate(0,11.1,0)),
+    helm: sh(new T3.SphereGeometry(2.6,10,6,0,TAU,0,Math.PI/2).translate(0,11.3,0)),
+    sword: sh(new T3.BoxGeometry(8,0.7,0.9).translate(4,0,0)),
+    spear: sh(new T3.CylinderGeometry(.35,.35,24,5).rotateZ(Math.PI/2).translate(5,0,0)),
+    tip: sh(new T3.ConeGeometry(.9,3,5).rotateZ(-Math.PI/2).translate(18.5,0,0)),
+    bow: sh(new T3.TorusGeometry(4.2,.35,4,14,Math.PI).rotateZ(-Math.PI/2).translate(1.2,0,0)),
+    wheel: sh(new T3.CylinderGeometry(3,3,2,10).rotateX(Math.PI/2)),
+    cyl: sh(new T3.CylinderGeometry(1,1,1,10)),
+    stone: sh(new T3.SphereGeometry(1,8,6)),
+    arrow: sh(new T3.BoxGeometry(.5,.5,8)),
+    plane: sh(new T3.PlaneGeometry(1,1)),
+    barFg: sh(new T3.PlaneGeometry(1,1).translate(.5,0,0)),
+  };
+}
+function bx(w,h,d,m,x,y,z,cast=true){ const o=new T3.Mesh(GEO.box,m); o.scale.set(w,h,d); o.position.set(x,y,z); o.castShadow=cast; o.receiveShadow=true; return o; }
+function cy(r,h,m,x,y,z){ const o=new T3.Mesh(GEO.cyl,m); o.scale.set(r,h,r); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; return o; }
+
+function init3D(){
+  if(R) return true;
+  if(!T3) return false;
+  let renderer;
+  try { renderer = new T3.WebGLRenderer({canvas:$('#cv'), antialias:!LOW || (devicePixelRatio||1)<2, powerPreference:'high-performance'}); }
+  catch(e){ return false; }
+  renderer.setPixelRatio(Math.min(LOW?1.5:2, devicePixelRatio||1));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T3.PCFSoftShadowMap;
+  if(T3.SRGBColorSpace) renderer.outputColorSpace = T3.SRGBColorSpace;
+  initMaterials();
+  R = {renderer, camera:new T3.PerspectiveCamera(40,1,4,9000), ray:new T3.Raycaster(), fit:1, w:0, h:0, time:0, scene:null};
+  return true;
+}
+
+function rubble(len, wide, mat, n, seed){
+  const g = new T3.Group(), r = mulberry32(seed);
+  for(let i=0;i<n;i++){ const s=2.5+r()*5.5; const m=bx(s, s*(0.45+r()*0.5), s, r()<.55?mat:M.rubble, (r()-.5)*wide, s*0.22, (r()-.5)*len); m.rotation.set(r()*.6, r()*3, r()*.6); g.add(m); }
+  g.visible = false; return g;
+}
+
+function buildScene(w){
+  if(R.scene) R.scene.traverse(o=>{ if(o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); if(o.material && o.material.userData && o.material.userData.own) o.material.dispose(); });
+  const S = new T3.Scene(); R.scene = S;
+  S.background = new T3.Color(0xb3c6cc); S.fog = new T3.Fog(0xb3c6cc, 1500, 4300);
+  S.add(new T3.HemisphereLight(0xe8eef0, 0x5a4a35, 1.25));
+  const sun = new T3.DirectionalLight(0xfff0d8, 2.1);
+  sun.position.set(-420, 640, 320); sun.target.position.set(60,0,0);
+  sun.castShadow = true; const ms = LOW?1024:2048; sun.shadow.mapSize.set(ms,ms);
+  Object.assign(sun.shadow.camera, {left:-780,right:780,top:780,bottom:-780,near:50,far:2000});
+  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.8;
+  S.add(sun, sun.target);
+  const tier = w.tier, wh = WALL_H[tier], th = tier===0?9:12;
+  R.wh = wh; R.th = th; R.towerH = wh+26;
+
+  // ground, outer land, sea and cliff
+  const gc = makeGround(true); R.gctx = gc.getContext('2d'); R.decalsDrawn = new WeakSet(); R.texDirty = 0;
+  const tex = new T3.CanvasTexture(gc); if(T3.SRGBColorSpace) tex.colorSpace = T3.SRGBColorSpace;
+  tex.anisotropy = R.renderer.capabilities.getMaxAnisotropy(); tex.repeat.set(CLIFF/W,1); R.groundTex = tex;
+  const ground = new T3.Mesh(new T3.PlaneGeometry(CLIFF,H), new T3.MeshLambertMaterial({map:tex}));
+  ground.material.userData.own = true;
+  ground.rotation.x = -Math.PI/2; ground.position.set(X3(CLIFF/2),0,0); ground.receiveShadow = true; S.add(ground);
+  const land = new T3.Mesh(GEO.plane, M.land); land.rotation.x=-Math.PI/2; land.scale.set(3200,5200,1); land.position.set(X3(CLIFF)-1600,-0.4,0); land.receiveShadow=true; S.add(land);
+  const road = new T3.Mesh(GEO.plane, M.road); road.rotation.x=-Math.PI/2; road.scale.set(1500,30,1); road.position.set(X3(0)-750,-0.2,Z3(430)); S.add(road);
+  const sea = new T3.Mesh(GEO.plane, M.sea); sea.rotation.x=-Math.PI/2; sea.scale.set(3000,5200,1); sea.position.set(X3(CLIFF)+1500,-26,0); S.add(sea); R.sea = sea;
+  const cliff = new T3.Mesh(GEO.plane, M.cliff); cliff.rotation.y = Math.PI/2; cliff.scale.set(5200,27,1); cliff.position.set(X3(CLIFF),-13,0); S.add(cliff);
+
+  // trees (instanced) and the besiegers' camp
+  const pts = [], r = mulberry32(21);
+  for(let i=0;i<170;i++){ const top=r()<.5; pts.push([r()*(WX-80), top? r()*95 : H-r()*95]); }
+  for(let i=0;i<45;i++){ const top=r()<.5; pts.push([WX+r()*(CLIFF-WX-40), top? r()*(NY-78) : H-r()*(H-SY-78)]); }
+  for(let i=0;i<(LOW?450:800);i++){ const x=-1500+r()*(CLIFF+1480), y=-1300+r()*(H+2600); if(x>-12 && y>-12 && y<H+12) continue; if(x<0 && Math.abs(y-430)<50) continue; pts.push([x,y]); }
+  const trunks = new T3.InstancedMesh(new T3.CylinderGeometry(1.2,1.7,7,5).translate(0,3.5,0), M.trunk, pts.length);
+  const crowns = new T3.InstancedMesh(new T3.ConeGeometry(7,19,7).translate(0,16,0), M.leaf, pts.length);
+  const dm = new T3.Object3D(), tc = new T3.Color();
+  pts.forEach(([x,y],i)=>{ const s=0.75+r()*0.9; dm.position.set(X3(x),0,Z3(y)); dm.rotation.y=r()*TAU; dm.scale.set(s,s*(0.85+r()*0.4),s); dm.updateMatrix(); trunks.setMatrixAt(i,dm.matrix); crowns.setMatrixAt(i,dm.matrix); tc.setHex([0x33472a,0x3c5230,0x2e4326,0x46603a][Math.floor(r()*4)]); crowns.setColorAt(i,tc); });
+  crowns.castShadow = trunks.castShadow = true; crowns.receiveShadow = true; S.add(trunks, crowns);
+  const tentGeo = new T3.ConeGeometry(9,13,4).rotateY(Math.PI/4).translate(0,6.5,0);
+  for(let i=0;i<22;i++){ const x=40+r()*170, y=210+r()*380; if(Math.abs(y-415)<30) continue; const t=new T3.Mesh(tentGeo,M.tent); t.position.set(X3(x),0,Z3(y)); t.rotation.y=r()*0.6; t.castShadow=t.receiveShadow=true; S.add(t); }
+  const fire = new T3.Mesh(new T3.ConeGeometry(2.6,5,6).translate(0,2.5,0), M.fire); fire.position.set(X3(130),0,Z3(330)); S.add(fire); R.fire = fire;
+  for(const [x,y] of [[200,250],[200,560],[90,400]]){ S.add(cy(.5,26,M.woodDk,X3(x),13,Z3(y))); S.add(bx(11,7,.4,M.att,X3(x)+5.5,22,Z3(y))); }
+
+  // moat with raised drawbridge
+  if(w.moat){
+    const wa = (x0,x1,y0,y1) => { const m=new T3.Mesh(GEO.plane,M.water); m.rotation.x=-Math.PI/2; m.scale.set(x1-x0,y1-y0,1); m.position.set(X3((x0+x1)/2),0.5,Z3((y0+y1)/2)); S.add(m); };
+    wa(WX-44,WX-10,NY-44,SY+44); wa(WX-10,CLIFF,NY-44,NY-10); wa(WX-10,CLIFF,SY+10,SY+44);
+    const db = bx(3,40,46,M.woodDk,X3(WX-14),wh*0.5+6,Z3(GATE_C)); db.rotation.z = -0.15; S.add(db);
+  }
+
+  // walls
+  const wallMat = [M.wood, M.stone, M.stoneDk][tier];
+  R.segs = new Map(); R.pick = [];
+  const rot = {w:Math.PI, n:Math.PI/2, s:-Math.PI/2};
+  for(const s of w.segs){
+    const len = s.hi-s.lo, mid = (s.lo+s.hi)/2, g = new T3.Group();
+    const cx = s.wall==='w' ? X3(WX) : X3(mid), cz = s.wall==='w' ? Z3(mid) : Z3(s.wall==='n'?NY:SY);
+    g.position.set(cx,0,cz); g.rotation.y = rot[s.wall]; S.add(g);
+    const mat = wallMat.clone(); mat.userData.own = true;
+    const solid = [], pickable = [];
+    if(!s.gate){
+      const main = bx(th, wh, len, mat, 0, wh/2, 0); solid.push(main); pickable.push(main);
+      for(let k=-len/2+4; k<len/2-1; k+=9){
+        if(tier===0){ const c=new T3.Mesh(new T3.ConeGeometry(2.2,5,5), mat); c.position.set(0,wh+2.5,k); c.castShadow=true; solid.push(c); }
+        else solid.push(bx(3.4,5,5,mat,th/2-1.7,wh+2.5,k));
+      }
+      solid.push(bx(16,3,len,M.wood,-(th/2+8),wh-6.5,0));
+    } else {
+      const gh = wh+10, gm = (tier===0?M.stoneDk:mat);
+      for(const sg of [-1,1]){ const p=bx(th+12,gh,12,gm,0,gh/2,sg*(len/2-6)); pickable.push(p); solid.push(p); for(let k=0;k<2;k++) solid.push(bx(4,5,4,gm,(th+12)/2-2,gh+2.5,sg*(len/2-6)+(k?3.5:-3.5))); }
+      const lin = bx(th+12,9,len-24,gm,0,gh-4.5,0); pickable.push(lin);
+      const door = bx(3,gh-9,len-24,M.door,th/2+4,(gh-9)/2,0); pickable.push(door);
+      const bands = Math.round(1+(s.max-650)/300);
+      for(let k=0;k<bands;k++) door.add(bx(1.3,0.06,1.02,M.iron,0.2,-0.35+0.7*(k+1)/(bands+1),0,false));
+      solid.push(lin, door, bx(16,3,len-24,M.wood,-(th/2+8),wh-6.5,0));
+      if(w.oil.length){ const pot = cy(4,4,M.iron,(th+12)/2-2,gh+2,0); solid.push(pot); }
+    }
+    for(const m of solid) g.add(m);
+    for(const m of pickable){ m.userData.st = s; R.pick.push(m); }
+    const rb = rubble(len-6, s.gate?24:20, wallMat, s.gate?18:22, s.id.charCodeAt(0)*31+s.id.charCodeAt(1)); g.add(rb);
+    R.segs.set(s, {g, solid, rubble:rb, mat, base:mat.color.clone(), lastHp:s.hp, shake:0, cx, cz});
+  }
+  for(const [x,y] of [[WX,NY],[WX,SY],[CLIFF-7,NY],[CLIFF-7,SY]]) S.add(bx(th+8,wh+8,th+8,wallMat,X3(x),(wh+8)/2,Z3(y)));
+
+  // towers
+  R.towers = new Map();
+  for(const t of w.towers){
+    const g = new T3.Group(); g.position.set(X3(t.x),0,Z3(t.y)); S.add(g);
+    const h = R.towerH, mat = M.stone.clone(); mat.userData.own = true;
+    const body = new T3.Mesh(new T3.CylinderGeometry(16,18,h,16), mat); body.position.y=h/2; body.castShadow=body.receiveShadow=true; body.userData.st=t; R.pick.push(body);
+    const parts = [body, cy(17.5,3,M.stoneLt,0,h+1.5,0)];
+    for(let k=0;k<10;k++){ const a=k/10*TAU; parts.push(bx(4,5,4,mat,Math.cos(a)*15.5,h+5.5,Math.sin(a)*15.5)); }
+    parts.push(cy(.4,16,M.woodDk,0,h+11,0), bx(.4,6,10,M.def,0,h+15,5));
+    parts.forEach(p=>g.add(p));
+    const rb = rubble(34, 34, M.stone, 20, Math.round(t.x+t.y)); g.add(rb);
+    R.towers.set(t, {g, parts, rubble:rb, mat, base:mat.color.clone(), lastHp:t.hp, shake:0});
+  }
+
+  // keep: paved yard (the capture zone) and the great tower behind it
+  const dj = new T3.Group(); dj.position.set(X3(DONJON.x),0,Z3(DONJON.y)); S.add(dj);
+  dj.add(bx(40,92,74,M.stone,0,46,0)); dj.add(bx(44,4,78,M.stoneLt,0,93,0));
+  for(const [dx,dz] of [[-20,-37],[20,-37],[-20,37],[20,37]]){ const tw=new T3.Mesh(new T3.CylinderGeometry(8,9,108,12), M.stone); tw.position.set(dx,54,dz); tw.castShadow=tw.receiveShadow=true; dj.add(tw); dj.add(new T3.Mesh(new T3.ConeGeometry(10,16,12), M.def).translateX(dx).translateY(116).translateZ(dz)); }
+  for(let k=-30;k<=30;k+=10){ dj.add(bx(4,5,4,M.stone,-18,97.5,k)); dj.add(bx(4,5,4,M.stone,18,97.5,k)); }
+  dj.add(bx(1.5,22,14,M.door,-20.5,11,0));
+  for(const k of [-22,22]) dj.add(bx(1.2,9,4,M.iron,-20.4,58,k));
+  dj.add(cy(.6,34,M.woodDk,0,112,0));
+  const flagM = M.def.clone(); flagM.userData.own = true; flagM.side = T3.DoubleSide;
+  const flag = new T3.Mesh(new T3.PlaneGeometry(22,13).translate(11,0,0), flagM); flag.position.set(0,122,0); dj.add(flag); R.flag = flag;
+  const zone = new T3.Mesh(new T3.RingGeometry(KEEP.r-1.5,KEEP.r+1.5,72), M.ringZone); zone.rotation.x=-Math.PI/2; zone.position.set(X3(KEEP.x),0.7,Z3(KEEP.y)); S.add(zone);
+  R.capRing = null; R.capShown = -1;
+
+  // dynamic layers
+  R.units = new Map(); R.dying = []; R.bars = new Map(); R.marks = new Map();
+  R.arrows = new T3.InstancedMesh(GEO.arrow, M.arrow, 800); R.arrows.count = 0; R.arrows.frustumCulled = false; S.add(R.arrows);
+  R.stones = new T3.InstancedMesh(GEO.stone, M.stoneBall, 80); R.stones.count = 0; R.stones.castShadow = true; R.stones.frustumCulled = false; S.add(R.stones);
+  const NP = 2000, pg = new T3.BufferGeometry();
+  pg.setAttribute('position', new T3.BufferAttribute(new Float32Array(NP*3),3));
+  pg.setAttribute('color', new T3.BufferAttribute(new Float32Array(NP*3),3));
+  const dot = document.createElement('canvas'); dot.width=dot.height=32; const dg=dot.getContext('2d'); const grd=dg.createRadialGradient(16,16,0,16,16,16); grd.addColorStop(0,'rgba(255,255,255,1)'); grd.addColorStop(.6,'rgba(255,255,255,.8)'); grd.addColorStop(1,'rgba(255,255,255,0)'); dg.fillStyle=grd; dg.fillRect(0,0,32,32);
+  R.points = new T3.Points(pg, new T3.PointsMaterial({size:4.5, vertexColors:true, map:new T3.CanvasTexture(dot), transparent:true, depthWrite:false, alphaTest:.05}));
+  R.points.frustumCulled = false; R.points.material.userData.own = true; S.add(R.points); R.NP = NP;
+  R.colCache = new Map();
+}
+
+// ---- units ----
+function human(u){
+  const team = u.team, tm = M[team], dk = M[team+'Dk'];
+  const root = new T3.Group(), tip = new T3.Group(), model = new T3.Group();
+  root.add(tip); tip.add(model);
+  const body = new T3.Mesh(GEO.body, u.type==='maa' ? M.steel : tm);
+  const head = new T3.Mesh(GEO.head, M.skin);
+  model.add(body, head);
+  if(u.type!=='archer') model.add(new T3.Mesh(GEO.helm, M.steel));
+  if(u.type==='maa'){ model.add(bx(1,6,5.6,tm,3.2,6,0)); }
+  if(u.type==='archer'){ const hood=new T3.Mesh(GEO.helm, dk); model.add(hood); }
+  const pivot = new T3.Group(); pivot.position.set(1.4,7,3.4); model.add(pivot);
+  switch(u.type){
+    case 'inf': pivot.add(new T3.Mesh(GEO.sword, M.steel)); model.add(bx(1,6.5,5,dk,2.6,6,-3.4)); break;
+    case 'maa': pivot.add(new T3.Mesh(GEO.sword, M.steel)); break;
+    case 'spear': pivot.add(new T3.Mesh(GEO.spear, M.woodDk), new T3.Mesh(GEO.tip, M.steel)); break;
+    case 'archer': pivot.position.set(1.6,8,0); pivot.add(new T3.Mesh(GEO.bow, M.woodDk)); break;
+    case 'sapper': { const h=bx(.7,.7,9,M.woodDk,4,0,0); h.rotation.y=Math.PI/2; pivot.add(h, bx(1.2,6,1.2,M.iron,8.5,0,0)); break; }
+  }
+  model.traverse(o=>{ if(o.isMesh){ o.castShadow = !LOW; } });
+  const sc = u.type==='maa' ? 1.15 : u.type==='archer' ? 0.95 : 1;
+  model.scale.setScalar(sc);
+  return {root, tip, model, body, pivot, kind:'human'};
+}
+function engine(u){
+  const tm = M[u.team], root = new T3.Group(), tip = new T3.Group(), model = new T3.Group();
+  root.add(tip); tip.add(model);
+  const o = {root, tip, model, kind:u.type};
+  const wheels = (xs, z, y=3) => { for(const x of xs) for(const s of [-1,1]){ const w=new T3.Mesh(GEO.wheel,M.woodDk); w.position.set(x,y,s*z); w.castShadow=true; model.add(w); } };
+  if(u.type==='ram'){
+    model.add(bx(30,8,16,M.wood,0,8,0));
+    const roof = new T3.Mesh(new T3.CylinderGeometry(10,10,32,3).rotateZ(Math.PI/2), M.woodLt); roof.position.set(0,15,0); roof.scale.set(1,0.7,0.95); roof.castShadow=true; model.add(roof);
+    model.add(bx(4,9,17,tm,-14,9,0));
+    const log = new T3.Group(); log.add(bx(34,3.6,3.6,M.woodDk,4,6,0), bx(5,5,5,M.iron,22,6,0)); model.add(log); o.log = log;
+    wheels([-10,10], 8.5);
+  } else if(u.type==='stower'){
+    const h = R.wh+18; o.h = h;
+    model.add(bx(26,h,26,M.wood,0,h/2,0));
+    for(let k=1;k<4;k++) model.add(bx(27,1.4,27,M.woodDk,0,h*k/4,0));
+    for(const [x,z] of [[-11,-11],[-11,11],[11,-11],[11,11]]) model.add(bx(4,6,4,M.woodDk,x,h+3,z));
+    model.add(bx(.4,9,12,tm,-13.4,h-8,0));
+    const ramp = new T3.Group(); ramp.position.set(13,R.wh+3,0); ramp.add(bx(20,1.4,14,M.woodLt,10,0,0)); ramp.rotation.z = Math.PI/2; model.add(ramp); o.ramp = ramp;
+    wheels([-9,9], 13.5, 3);
+  } else if(u.type==='catapult'){
+    model.add(bx(24,3,14,M.wood,0,5,0));
+    for(const s of [-1,1]) model.add(bx(2,11,2,M.woodDk,5,11,s*5.5));
+    model.add(bx(2.4,2.4,13,tm,5,16,0));
+    const arm = new T3.Group(); arm.position.set(6,7,0); arm.add(bx(20,1.6,1.6,M.woodDk,-10,0,0), bx(4.5,1.5,4.5,M.woodDk,-20,1,0)); model.add(arm); o.arm=arm; o.rest=0; o.fire=-1.35;
+    wheels([-8,8], 8, 3);
+  } else {
+    model.add(bx(32,3,20,M.wood,0,3,0));
+    for(const s of [-1,1]){ const a=bx(3,34,3,M.woodDk,-4,17,s*8); a.rotation.z=.18; const b=bx(3,34,3,M.woodDk,4,17,s*8); b.rotation.z=-.18; model.add(a,b); }
+    model.add(bx(4,5,18,tm,-14,6.5,0));
+    const arm = new T3.Group(); arm.position.set(0,32,0); arm.add(bx(46,2.2,2.2,M.woodDk,-10,0,0), bx(9,9,9,M.iron,12,-5,0)); model.add(arm); o.arm=arm; o.rest=0.85; o.fire=-1.25;
+    wheels([-11,11], 11, 3);
+  }
+  model.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=true; } });
+  return o;
+}
+function makeUnit3D(u){
+  const s = UNITS[u.type];
+  const o = s.engine ? engine(u) : human(u);
+  const ring = new T3.Mesh(new T3.RingGeometry(s.r+2.5, s.r+4.2, 28), M.sel); ring.rotation.x=-Math.PI/2; ring.position.y=0.6; ring.visible=false; o.root.add(ring); o.ring = ring;
+  o.px = u.x; o.py = u.y; o.y = 0; o.walk = Math.random()*6; o.team = u.team; o.engine = !!s.engine;
+  o.root.position.set(X3(u.x),0,Z3(u.y)); o.root.rotation.y = -u.ang;
+  R.scene.add(o.root);
+  return o;
+}
+function nearestSegAlive(u){
+  let best=null, bd=1e9;
+  for(const s of WD.segs){ const d=dist(nearestOnSeg(s,u),u); if(d<bd){bd=d;best=s;} }
+  return best && best.hp>0;
+}
+function unitHeight(u){
+  if(u.team==='def' && u.type==='archer' && onWallWalk(u) && nearestSegAlive(u)){
+    const nearW = u.x<WX+30 ? u.x-WX : 99, nearN = u.y-NY, nearS = SY-u.y, m = Math.min(nearW,nearN,nearS);
+    if(m < 26) return R.wh-5;
+  }
+  if(WD.moat && inMoat(u) && !UNITS[u.type].engine) return -3;
+  return 0;
+}
+function updateUnit3D(o, u, dt, sdt){
+  const s = UNITS[u.type];
+  const hy = unitHeight(u);
+  o.y += (hy-o.y)*Math.min(1, dt*8);
+  const mv = Math.hypot(u.x-o.px, u.y-o.py); o.px=u.x; o.py=u.y;
+  o.root.position.set(X3(u.x), o.y, Z3(u.y));
+  let da = -u.ang - o.root.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));
+  o.root.rotation.y += da*Math.min(1, dt*12);
+  o.ring.visible = !!u.sel;
+  if(o.kind==='human'){
+    if(mv>0.02){ o.walk += mv*0.45; o.model.position.y = Math.abs(Math.sin(o.walk))*1.3; o.model.rotation.z = Math.sin(o.walk)*0.06; }
+    else { o.model.position.y *= 0.8; o.model.rotation.z *= 0.8; }
+    o.body.material = u.hitT>0 ? M.flash : (u.type==='maa' ? M.steel : M[u.team]);
+    const f = u.fireT>0 ? Math.sin((1-u.fireT/0.3)*Math.PI) : 0;
+    if(u.type==='spear') o.pivot.position.x = 1.4 + f*4;
+    else if(u.type==='archer') o.pivot.rotation.x = f*0.2;
+    else o.pivot.rotation.z = -f*1.3 + (u.fireT>0?0:0.25);
+  } else if(o.kind==='ram'){
+    const f = u.fireT>0 ? Math.sin((u.fireT/0.35)*Math.PI) : 0; o.log.position.x = f*6;
+  } else if(o.kind==='stower'){
+    const goal = u.docked ? 0 : Math.PI/2; o.ramp.rotation.z += (goal-o.ramp.rotation.z)*Math.min(1,dt*3);
+  } else if(o.arm){
+    const p = u.fireT>0 ? 1 - u.fireT/0.7 : 0;
+    o.arm.rotation.z = o.rest + (o.fire-o.rest)*Math.sin(p*Math.PI);
+  }
+  if(o.engine && mv>0.02){ o.walk += mv*0.3; o.model.rotation.x = Math.sin(o.walk*2)*0.02; }
+  if(u.hp < u.max) bar('u'+u.id, X3(u.x), o.y + (o.engine ? (o.h||24)+8 : 19), Z3(u.y), s.engine? s.r*2 : 12, u.hp/u.max);
+}
+const barSeen = new Set();
+function bar(key, x, y, z, wd, f){
+  let b = R.bars.get(key);
+  if(!b){
+    const g = new T3.Group(), bg = new T3.Mesh(GEO.plane, M.barBg), fm = new T3.MeshBasicMaterial({color:0x7fb05a, depthWrite:false}), fg = new T3.Mesh(GEO.barFg, fm);
+    fm.userData.own = true; bg.renderOrder = 10; fg.renderOrder = 11; fg.position.z = 0.05; g.add(bg, fg); R.scene.add(g);
+    b = {g, bg, fg, fm}; R.bars.set(key, b);
+  }
+  barSeen.add(key);
+  b.g.visible = true; b.g.position.set(x,y,z); b.g.quaternion.copy(R.camera.quaternion);
+  const k = Math.max(1, R.camera.position.distanceTo(b.g.position)/700);
+  b.bg.scale.set((wd+1)*k, 2.4*k, 1); b.fg.scale.set(Math.max(0.001,wd*f)*k, 1.4*k, 1); b.fg.position.x = -wd/2*k;
+  b.fm.color.setHex(f>.5?0x7fb05a:f>.25?0xd6a83a:0xc8452f);
+}
+
+// ---- per-frame sync ----
+const dm3 = T3 ? new T3.Object3D() : null, v3 = T3 ? new T3.Vector3() : null;
+function colorOf(c){
+  let col = R.colCache.get(c);
+  if(!col){ const m = c.match(/^#([0-9a-f]{6})/i); col = new T3.Color(m ? parseInt(m[1],16) : 0x888888); R.colCache.set(c,col); }
+  return col;
+}
+function syncWorld(dt, sdt){
+  const w = WD, S = R.scene;
+  R.time += dt;
+  barSeen.clear();
+  // units
+  const seen = new Set();
+  for(const u of w.units){
+    let o = R.units.get(u.id);
+    if(!o){ o = makeUnit3D(u); R.units.set(u.id, o); }
+    seen.add(u.id); updateUnit3D(o, u, dt, sdt);
+  }
+  for(const [id,o] of R.units) if(!seen.has(id)){ R.units.delete(id); o.die = 0; o.ring.visible=false; R.dying.push(o); }
+  for(let i=R.dying.length-1;i>=0;i--){
+    const o = R.dying[i]; o.die += dt;
+    const k = Math.min(1, o.die*3);
+    if(o.engine){ o.tip.rotation.z = k*0.35; o.root.position.y = -Math.max(0,o.die-0.4)*6; }
+    else { o.tip.rotation.z = k*1.45; o.root.position.y = o.y - Math.max(0,o.die-1.2)*5; }
+    if(o.die > (o.engine?3:2.2)){ S.remove(o.root); R.dying.splice(i,1); }
+  }
+  // walls
+  for(const [s, v] of R.segs){
+    const broken = s.hp<=0;
+    if(s.hp < v.lastHp){ v.shake = 0.18; v.lastHp = s.hp; }
+    for(const m of v.solid) m.visible = !broken;
+    v.rubble.visible = broken;
+    const f = s.hp/s.max;
+    v.mat.color.copy(v.base).multiplyScalar(0.55+0.45*f);
+    if(v.shake>0){ v.shake -= dt; const a = v.shake*6; v.g.position.set(v.cx+(Math.random()-.5)*a, 0, v.cz+(Math.random()-.5)*a); } else v.g.position.set(v.cx,0,v.cz);
+    if(!broken && f<1){ const m=segMid(s); bar('s'+s.id, X3(m.x), (s.gate?R.wh+10:R.wh)+14, Z3(m.y), 30, f); }
+  }
+  for(const [t, v] of R.towers){
+    const broken = t.hp<=0;
+    if(t.hp < v.lastHp){ v.shake = 0.18; v.lastHp = t.hp; }
+    for(const m of v.parts) m.visible = !broken;
+    v.rubble.visible = broken;
+    v.mat.color.copy(v.base).multiplyScalar(0.55+0.45*t.hp/t.max);
+    if(!broken && t.hp<t.max) bar('t'+t.x+'_'+t.y, X3(t.x), R.towerH+26, Z3(t.y), 26, t.hp/t.max);
+  }
+  // keep flag and capture ring
+  const cap = w.capture/CAPTURE_SECS;
+  R.flag.material.color.copy(cap>0.5 ? M.att.color : M.def.color);
+  R.flag.rotation.y = Math.sin(R.time*2.6)*0.28; R.flag.scale.y = 1+Math.sin(R.time*5)*0.04;
+  const capQ = Math.round(cap*72);
+  if(capQ !== R.capShown){
+    if(R.capRing){ S.remove(R.capRing); R.capRing.geometry.dispose(); R.capRing=null; }
+    if(capQ>0){ R.capRing = new T3.Mesh(new T3.RingGeometry(KEEP.r-3.5,KEEP.r+3.5,72,1,Math.PI/2,-capQ/72*TAU), M.ringCap); R.capRing.rotation.x=-Math.PI/2; R.capRing.position.set(X3(KEEP.x),0.9,Z3(KEEP.y)); S.add(R.capRing); }
+    R.capShown = capQ;
+  }
+  // projectiles
+  let na = 0, ns = 0;
+  for(const p of w.proj){
+    if(p.kind==='arrow'){
+      if(na >= 800) continue;
+      if(p._d0===undefined){
+        p._d0 = Math.max(20, dist(p, p.t));
+        const tw = w.towers.find(t=>Math.abs(t.x-p.x)<2 && Math.abs(t.y-p.y)<2);
+        if(tw) p._h0 = R.towerH+6;
+        else { const src = R.units.get(nearestUnitId(p, p.team)); p._h0 = (src ? src.y : 0) + 9; }
+      }
+      const to = R.units.get(p.t.id), h1 = (to ? to.y : 0) + 7;
+      const d = dist(p, p.t), f = clamp(1 - d/p._d0, 0, 1), arc = p._d0*0.12;
+      const h = p._h0 + (h1-p._h0)*f + Math.sin(f*Math.PI)*arc;
+      const f2 = Math.min(1, f+0.03), h2 = p._h0 + (h1-p._h0)*f2 + Math.sin(f2*Math.PI)*arc;
+      const ax = X3(p.x), az = Z3(p.y), a = Math.atan2(p.t.y-p.y, p.t.x-p.x);
+      dm3.position.set(ax, h, az);
+      v3.set(ax + Math.cos(a)*p._d0*0.03, h2, az + Math.sin(a)*p._d0*0.03);
+      dm3.scale.set(1,1,1); dm3.lookAt(v3); dm3.updateMatrix();
+      R.arrows.setMatrixAt(na++, dm3.matrix);
+    } else {
+      if(ns >= 80) continue;
+      const f = p.t/p.dur, x = p.x0+(p.to.x-p.x0)*f, y = p.y0+(p.to.y-p.y0)*f;
+      const h0 = p.big ? 30 : 14, hh = h0*(1-f) + 3*f + Math.sin(Math.PI*f)*Math.min(220, p.dur*110);
+      dm3.position.set(X3(x), hh, Z3(y)); dm3.rotation.set(R.time*4, R.time*3, 0); dm3.scale.setScalar(p.big?5:3.6); dm3.updateMatrix();
+      R.stones.setMatrixAt(ns++, dm3.matrix);
+    }
+  }
+  R.arrows.count = na; R.arrows.instanceMatrix.needsUpdate = true;
+  R.stones.count = ns; R.stones.instanceMatrix.needsUpdate = true;
+  // particles
+  const pos = R.points.geometry.attributes.position, col = R.points.geometry.attributes.color;
+  let np = 0;
+  for(const q of w.parts){
+    if(np >= R.NP) break;
+    const c = colorOf(q.c), k = Math.max(0, q.life/q.max);
+    pos.setXYZ(np, X3(q.x), q.h===undefined?2:q.h, Z3(q.y));
+    col.setXYZ(np, c.r*k + 0.18*(1-k), c.g*k + 0.16*(1-k), c.b*k + 0.14*(1-k));
+    np++;
+  }
+  R.points.geometry.setDrawRange(0, np); pos.needsUpdate = true; col.needsUpdate = true;
+  // scorch marks and blood painted onto the ground texture
+  let newDecal = false;
+  for(let i=w.decals.length-1;i>=0;i--){ const d=w.decals[i]; if(R.decalsDrawn.has(d)) break; R.decalsDrawn.add(d); const g=R.gctx; g.fillStyle=d.c; g.beginPath(); g.arc(d.x,d.y,d.r,0,TAU); g.fill(); newDecal = true; }
+  if(newDecal) R.texDirty = 1;
+  R.texDirty -= dt; if(R.texDirty>0 && R.texDirty<0.75){ R.groundTex.needsUpdate = true; R.texDirty = 0; }
+  // order marks
+  for(const m of marks) if(!R.marks.has(m)){ const r=new T3.Mesh(new T3.RingGeometry(4,5.5,28), new T3.MeshBasicMaterial({color:new T3.Color(m.c), transparent:true, depthWrite:false})); r.material.userData.own=true; r.rotation.x=-Math.PI/2; r.position.set(X3(m.x),1,Z3(m.y)); S.add(r); R.marks.set(m,r); }
+  for(const [m,r] of R.marks){ if(m.life<=0 || !marks.includes(m)){ S.remove(r); r.geometry.dispose(); r.material.dispose(); R.marks.delete(m); continue; } const f=m.life/0.6; r.scale.setScalar(1+2.5*(1-f)); r.material.opacity=f; }
+  // bars not touched this frame
+  for(const [k,b] of R.bars){ if(!barSeen.has(k)){ if(k[0]==='u' && !R.units.has(+k.slice(1))){ R.scene.remove(b.g); b.fm.dispose(); R.bars.delete(k); } else b.g.visible=false; } }
+  // ambience
+  R.fire.scale.y = 1 + Math.sin(R.time*13)*0.2 + Math.sin(R.time*7.3)*0.1;
+  R.sea.position.y = -26 + Math.sin(R.time*0.8)*0.4;
+}
+function nearestUnitId(p, team){
+  let best=null, bd=1e9;
+  for(const u of WD.units){ if(u.team!==team) continue; const d=Math.abs(u.x-p.x)+Math.abs(u.y-p.y); if(d<bd){bd=d;best=u;} }
+  return best && bd<6 ? best.id : -1;
+}
+
+// ---- camera ----
+function applyCam(){
+  const r = cam.r*R.fit, sp = Math.sin(cam.phi);
+  R.camera.position.set(cam.tx + r*sp*Math.sin(cam.theta), r*Math.cos(cam.phi), cam.tz + r*sp*Math.cos(cam.theta));
+  R.camera.lookAt(cam.tx, 0, cam.tz);
+}
+function stepCam(dt){
+  if(!camGoal) return;
+  const k = Math.min(1, dt*3.5);
+  let dth = camGoal.theta - cam.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+  cam.theta += dth*k; cam.phi += (camGoal.phi-cam.phi)*k; cam.r += (camGoal.r-cam.r)*k; cam.tx += (camGoal.tx-cam.tx)*k; cam.tz += (camGoal.tz-cam.tz)*k;
+  if(Math.abs(dth)<0.002 && Math.abs(camGoal.r-cam.r)<1 && Math.abs(camGoal.tx-cam.tx)<0.5 && Math.abs(camGoal.phi-cam.phi)<0.002) camGoal = null;
+}
+function setView(i, instant){
+  const vs = views(); viewIdx = (i+vs.length)%vs.length; const v = vs[viewIdx];
+  if(instant){ Object.assign(cam, v); camGoal = null; } else camGoal = {...v};
+}
+function orbit(dx, dy){ camGoal = null; cam.theta -= dx*0.006; cam.phi = clamp(cam.phi - dy*0.005, 0.06, 1.38); }
+function zoom(f){ camGoal = null; cam.r = clamp(cam.r*f, 160, 2200); }
+function pan(dx, dy){
+  camGoal = null;
+  const s = cam.r*R.fit*0.0016;
+  const fx = -Math.sin(cam.theta), fz = -Math.cos(cam.theta);
+  const rx = Math.cos(cam.theta), rz = -Math.sin(cam.theta);
+  cam.tx = clamp(cam.tx - (rx*dx - fx*dy)*s, -900, 800); cam.tz = clamp(cam.tz - (rz*dx - fz*dy)*s, -700, 700);
+}
+
+function render3D(dt, sdt){
+  const c = R.renderer.domElement, cw = c.clientWidth, ch = c.clientHeight;
+  if(!cw || !ch) return;
+  if(cw!==R.w || ch!==R.h){ R.w=cw; R.h=ch; R.renderer.setSize(cw,ch,false); R.camera.aspect=cw/ch; R.camera.updateProjectionMatrix(); R.fit = clamp(1.55/(cw/ch), 1, 2.4); }
+  stepCam(dt); applyCam();
+  const cd = cam.r*R.fit; R.scene.fog.near = cd*0.9+500; R.scene.fog.far = cd*2.2+2400;
+  syncWorld(dt, sdt);
+  R.renderer.render(R.scene, R.camera);
+}
+
+// ---- picking ----
+function ndc(sx,sy){ return new T3.Vector2(sx/R.w*2-1, -(sy/R.h)*2+1); }
+function groundAt(sx,sy){
+  R.ray.setFromCamera(ndc(sx,sy), R.camera);
+  const o = R.ray.ray.origin, d = R.ray.ray.direction;
+  if(d.y > -1e-4) return null;
+  const t = -o.y/d.y; return {x:o.x+d.x*t+W/2, y:o.z+d.z*t+H/2};
+}
+function toScreen(x,y,z){ v3.set(x,y,z).project(R.camera); return {x:(v3.x+1)/2*R.w, y:(1-v3.y)/2*R.h, z:v3.z}; }
+function pxRadius(p, r){ const d = R.camera.position.distanceTo(p); return r/(d*Math.tan(R.camera.fov*Math.PI/360))*R.h/2; }
+function unitAtScreen(sx,sy,team){
+  let best=null, bd=1e9;
+  for(const u of WD.units){
+    if(u.team!==team) continue; const o = R.units.get(u.id); if(!o) continue;
+    const p = o.root.position, sc = toScreen(p.x, p.y+(o.engine?10:6), p.z); if(sc.z>1) continue;
+    const rr = Math.max(14, pxRadius(p, UNITS[u.type].r+4)), d = Math.hypot(sc.x-sx, sc.y-sy);
+    if(d<rr && d<bd){ bd=d; best=u; }
+  }
+  return best;
+}
+function structAt(p){
+  for(const t of WD.towers) if(t.hp>0 && dist(t,p)<20) return t;
+  let best=null, bd=1e9;
+  for(const s of WD.segs){ if(s.hp<=0) continue; const d=dist(nearestOnSeg(s,p),p); if(d<14 && d<bd){bd=d;best=s;} }
+  return best;
+}
+function structAtScreen(sx,sy){
+  R.ray.setFromCamera(ndc(sx,sy), R.camera);
+  const hits = R.ray.intersectObjects(R.pick, false);
+  for(const h of hits){ const st = h.object.userData.st; if(st && st.hp>0 && h.object.visible) return st; }
+  const p = groundAt(sx,sy); return p ? structAt(p) : null;
+}
+
+// ================= UI: screens =================
+const screens = {start:$('#scr-start'), plan:$('#scr-plan'), siege:$('#scr-siege'), end:$('#scr-end')};
+function show(name){ for(const k in screens) screens[k].hidden = (k!==name && !(name==='end' && k==='siege')); if(name==='end') screens.end.hidden=false; }
+
+let pickSide = 'def', pickDiff = 'normal';
+function setPressed(sel, attr, val){ document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed', String(b.dataset[attr]===val))); }
+document.querySelectorAll('.side-card').forEach(b=>b.addEventListener('click',()=>{ pickSide=b.dataset.side; setPressed('.side-card','side',pickSide); }));
+document.querySelectorAll('#diff button').forEach(b=>b.addEventListener('click',()=>{ pickDiff=b.dataset.d; setPressed('#diff button','d',pickDiff); }));
+$('#btn-start').addEventListener('click', ()=>startCampaign(pickSide, pickDiff));
+
+function heroWorld(){
+  const D = {owned:{wall:1,tower:4,gate:1,moat:1,oil:1,archer:10,spear:8,maa:4}};
+  const A = {owned:{inf:24,archer:10,sapper:4,ram:2,stower:2,catapult:2,treb:1,mantlet:2}};
+  const r0 = rnd; rnd = mulberry32(3); const w = buildWorld(D,A); rnd = r0;
+  w.units.forEach(u=>{ if(u.team==='att'){ u.x += 120; } });
+  return w;
+}
+let heroW = null;
+function paintHero(){ if(screens.start.hidden) return; if(!heroW) heroW = heroWorld(); paint($('#hero'), heroW); }
+
+function costHtml(c, res){
+  if(!c) return '<span class="c">Fully built</span>';
+  return RES.filter(r=>c[r]).map(r=>`<span class="c ${res[r]<c[r]?'short':''}" title="${RES_LABEL[r]}"><span class="dot d-${r}"></span>${c[r]} ${RES_LABEL[r].toLowerCase()}</span>`).join('');
+}
+function renderPlan(){
+  const P = G.P, side = G.side;
+  const daysLeft = DAYS - G.day + 1;
+  $('#ph-side').textContent = (side==='def'?'Defending Harrowmere':'Besieging Harrowmere') + ' · ' + DIFF[G.diff].label;
+  $('#ph-day').textContent = G.final ? 'The day of the siege' : `Day ${G.day} of ${DAYS}`;
+  $('#ph-march').textContent = G.final ? (side==='def' ? 'The enemy is at the gates. Spend what is left, then man the walls.' : 'The walls are in sight. Spend what is left, then begin the assault.')
+    : (side==='def' ? `The enemy host is ${daysLeft} day${daysLeft>1?'s':''}' march away.` : `${daysLeft} day${daysLeft>1?'s':''}' march to Harrowmere.`);
+  const inc = {}; if(!G.final) for(const s of SITES){ const n=(P.workers[s.id]||0)*siteYield(side,s); if(n) inc[s.res]=(inc[s.res]||0)+n; }
+  $('#stock').innerHTML = RES.map(r=>`<div class="chip"><span class="k"><span class="dot d-${r}"></span>${RES_LABEL[r]}</span><span class="v">${P.res[r]}</span><span class="inc">${inc[r]?'+'+inc[r]+' tonight':'&nbsp;'}</span></div>`).join('');
+  const used = SITES.reduce((a,s)=>a+(P.workers[s.id]||0),0);
+  $('#gather-hint').textContent = G.final ? 'No time left to gather. Whatever is in your stores is all you have.' : 'Each crew works one site for the day. Yields arrive when you end the day.';
+  $('#crews').innerHTML = G.final ? '' : `${Array.from({length:CREWS},(_,i)=>`<i class="${i<used?'on':''}"></i>`).join('')}<span>&nbsp;${CREWS-used} of ${CREWS} crews idle</span>`;
+  $('#sites').innerHTML = SITES.map(s=>{
+    const n = P.workers[s.id]||0, y = siteYield(side,s), bonus = (SIDE_BONUS[side][s.id]||1)>1;
+    return `<div class="site"><div><div class="nm"><span class="dot d-${s.res}"></span>${s.name}${bonus?' <span class="bonus">+50%</span>':''}</div><div class="sub">${s.note} · ${y} ${RES_LABEL[s.res].toLowerCase()} per crew</div></div>
+      <div class="stepper"><button data-w="${s.id}" data-dw="-1" ${G.final||n<=0?'disabled':''} aria-label="Remove a crew from ${s.name}">−</button><span class="n">${n}</span><button data-w="${s.id}" data-dw="1" ${G.final||used>=CREWS?'disabled':''} aria-label="Add a crew to ${s.name}">+</button></div></div>`;
+  }).join('');
+  const groups = {};
+  for(const it of CATALOG[side]) (groups[it.grp] = groups[it.grp]||[]).push(it);
+  $('#catalog').innerHTML = Object.entries(groups).map(([gname,items])=>`<div class="cat-group"><div class="cat-label">${gname}</div>${items.map(it=>{
+    const n = P.owned[it.id]||0, c = n<it.max ? costOf(it,P.owned) : null, ok = c && canAfford(P.res,c), today = P.today[it.id]||0;
+    const nm = it.id==='wall' ? `Walls: ${TIER_NAME[n]}` : it.name;
+    const own = it.id==='wall' ? `tier ${n+1} of 3` : (it.unit ? `${n} in service` : `${n} of ${it.max}`);
+    return `<div class="item"><div><div class="nm">${nm}<span class="own">${own}</span></div><div class="ds">${it.desc}</div><div class="cost">${costHtml(c,P.res)}</div></div>
+      <div class="it-act"><button class="btn sm" data-sell="${it.id}" ${today?'':'disabled'} aria-label="Undo one ${it.name}">Undo</button><button class="btn" data-buy="${it.id}" ${ok?'':'disabled'}>${it.unit?'Recruit':(it.id==='wall'?'Upgrade':'Build')}</button></div></div>`;
+  }).join('')}</div>`).join('');
+  const f = CATALOG[side].filter(it=>P.owned[it.id] && it.id!=='wall').map(it=>{
+    const n = P.owned[it.id], nm = n>1 && PLURAL[it.id] ? PLURAL[it.id] : (it.id==='mantlet' ? (n>1?'mantlets':'mantlet') : it.name);
+    return `${n} ${nm.toLowerCase()}`; });
+  if(side==='def') f.unshift(TIER_NAME[P.owned.wall||0].toLowerCase());
+  $('#forces').innerHTML = `<b>Yours:</b> ${f.join(', ') || 'nothing yet'}.`;
+  renderScout();
+  $('#log').innerHTML = G.log.slice(0,14).map(l=>`<li>${l}</li>`).join('');
+  $('#btn-end').textContent = G.final ? (side==='def'?'Man the walls':'Begin the assault') : (G.day===DAYS ? 'End the last day' : 'End day');
+  $('#pf-note').textContent = G.final ? 'The siege plays out in real time in 3D. Your troops fight on their own, and you can take command whenever you like.' : (used<CREWS ? `${CREWS-used} crew${CREWS-used>1?'s are':' is'} idle.` : '');
+  requestAnimationFrame(paintPreview);
+}
+function scoutValue(id, n){
+  if(G.diff==='easy') return String(n);
+  const h = mulberry32((id.length*131 + G.day*977 + id.charCodeAt(0)*13) | 0)();
+  if(G.diff==='normal'){ if(n===0) return h<.8?'0':'1?'; const v=Math.max(0,n+Math.round((h-.5)*2*Math.max(1,n*.3))); return '≈ '+v; }
+  return n===0 ? (h<.7?'none seen':'a few?') : n<=2 ? 'a few' : n<=6 ? 'several' : 'many';
+}
+function renderScout(){
+  const A = G.A, en = G.enemy;
+  const rows = CATALOG[en].filter(it=>it.id!=='wall').map(it=>`<div><span>${PLURAL[it.id]||it.name}</span><b>${scoutValue(it.id, A.owned[it.id]||0)}</b></div>`);
+  if(en==='def') rows.unshift(`<div><span>Walls</span><b>${G.diff==='hard'?'unclear':TIER_NAME[A.owned.wall||0].split(' ')[0].toLowerCase()}</b></div>`);
+  $('#scout').innerHTML = rows.join('') + `<div class="none">${G.diff==='easy'?'Your scouts got close. These counts are exact.':G.diff==='normal'?'Counts are estimates from a distance.':'Your scouts could not get close. Expect surprises.'}</div>`;
+}
+function previewWorld(){
+  const P = G.P;
+  const base = {def:{owned:{wall:0}}, att:{owned:{}}};
+  const D = G.side==='def' ? P : base.def, A = G.side==='att' ? P : base.att;
+  const r0=rnd; rnd=mulberry32(11); const w=buildWorld(D,A); rnd=r0; return w;
+}
+function paintPreview(){ if(screens.plan.hidden) return; paint($('#preview'), previewWorld()); }
+
+$('#sites').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-w]'); if(!b || b.disabled) return;
+  const P = G.P, id = b.dataset.w, d = +b.dataset.dw;
+  const used = SITES.reduce((a,s)=>a+(P.workers[s.id]||0),0);
+  if(d>0 && used>=CREWS) return;
+  P.workers[id] = Math.max(0,(P.workers[id]||0)+d); renderPlan();
+});
+$('#catalog').addEventListener('click', e=>{
+  const P = G.P;
+  const b = e.target.closest('button[data-buy],button[data-sell]'); if(!b || b.disabled) return;
+  if(b.dataset.buy){
+    const it = itemOf(G.side,b.dataset.buy), n=P.owned[it.id]||0; if(n>=it.max) return;
+    const c = costOf(it,P.owned); if(!canAfford(P.res,c)) return;
+    pay(P.res,c); P.owned[it.id]=n+1; P.today[it.id]=(P.today[it.id]||0)+1;
+  } else {
+    const it = itemOf(G.side,b.dataset.sell); if(!P.today[it.id]) return;
+    P.owned[it.id]--; P.today[it.id]--; pay(P.res, costOf(it,P.owned), 1);
+  }
+  renderPlan();
+});
+$('#btn-end').addEventListener('click', ()=>{ if(G.final) beginSiege(); else endDay(); });
+$('#btn-quit').addEventListener('click', ()=>{ G=null; show('start'); requestAnimationFrame(paintHero); });
+
+// ================= siege UI =================
+const cv = $('#cv');
+let running=false, paused=false, speed=1, armedAmove=false, marks=[], lastFrame=0, acc=0, turnMode=false;
+const STEP = 1/30;
+const myTeam = () => G.side;
+
+function beginSiege(){
+  const D = G.side==='def'?G.P:G.A, A = G.side==='att'?G.P:G.A;
+  WD = buildWorld(D, A);
+  WD.playerTeam = G.side;
+  show('siege');
+  $('#hs-side').textContent = G.side==='def' ? 'Defending' : 'Besieging';
+  $('#c-siege').hidden = G.side!=='att';
+  paused=false; speed=1; setPressed('#speed button','sp','1'); $('#b-pause').textContent='Pause'; armedAmove=false; marks=[]; updateCmdBtns();
+  if(!init3D()){ toast('3D graphics could not start in this browser. Check your connection, or try another browser.', 8000); return; }
+  $('#loading').hidden = false;
+  requestAnimationFrame(()=>{
+    buildScene(WD); setView(0, true); R.w = 0; $('#loading').hidden = true;
+    running=true; acc=0; lastFrame=performance.now();
+    requestAnimationFrame(frame);
+    if(window.innerHeight > window.innerWidth && window.innerWidth < 700) setTimeout(()=>toast('Turn your phone sideways for a bigger battlefield. Two fingers turn and zoom the view.', 4200), 4700);
+    setTimeout(()=>toast(G.side==='def' ? 'Your garrison fights on its own. Select troops to take command.' : 'Your army advances on its own. Select troops or engines to take command.', 4200), 300);
+  });
+}
+function frame(ts){
+  if(!running) return;
+  const dt = Math.min(0.1, (ts-lastFrame)/1000); lastFrame = ts;
+  let sdt = 0;
+  if(!paused && !WD.over){ acc += dt*speed; sdt = dt*speed; let n=0; while(acc >= STEP && n<12){ step(STEP); acc -= STEP; n++; if(WD.over) break; } }
+  for(let i=marks.length-1;i>=0;i--){ marks[i].life-=dt; if(marks[i].life<=0) marks.splice(i,1); }
+  render3D(dt, sdt);
+  updateHud();
+  requestAnimationFrame(frame);
+}
+function fmtTime(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function updateHud(){
+  const me = myTeam(), them = me==='def'?'att':'def';
+  const mine = WD.units.filter(u=>u.team===me).length, theirs = WD.units.filter(u=>u.team===them).length;
+  $('#hs-time').textContent = fmtTime(WD.limit - WD.t);
+  $('#hs-forces').innerHTML = `Yours <b>${mine}</b> · Enemy <b>${theirs}</b>`;
+  const g = gateSeg(), towers = WD.towers.filter(t=>t.hp>0).length;
+  $('#hs-works').innerHTML = `Gate <b>${g.hp>0?Math.round(g.hp/g.max*100)+'%':'broken'}</b> · Towers <b>${towers}/${WD.towers.length}</b> · Breaches <b>${WD.segs.filter(s=>s.hp<=0 && !s.gate).length}</b>`;
+  $('#hs-cap').style.width = (WD.capture/CAPTURE_SECS*100)+'%';
+  const sel = WD.units.filter(u=>u.sel);
+  if(!sel.length) $('#sel-info').textContent = 'No units selected';
+  else {
+    const c = {}; sel.forEach(u=>c[u.type]=(c[u.type]||0)+1);
+    const modes = new Set(sel.map(u=>u.mode));
+    const ml = modes.size>1 ? 'mixed orders' : ({auto:'fighting on their own',hold:'holding',move:'moving',amove:'attack-moving',attack:'attacking',dock:'heading for the wall'})[[...modes][0]];
+    $('#sel-info').innerHTML = Object.entries(c).map(([t,n])=>`<b>${n}</b> ${n>1?PLURAL[t]:UNITS[t].name}`).join(' · ') + ` <span style="opacity:.75">(${ml})</span>`;
+  }
+}
+let toastTimer = 0;
+function toast(msg, ms=2600){
+  if(WD && WD.headless) return;
+  const el = $('#toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove('on'), ms);
+}
+function finish(winner, reason){
+  WD.over = true; WD.winner = winner; WD.reason = reason;
+  if(WD.headless) return;
+  const won = winner===G.side;
+  setTimeout(()=>{
+    running = false;
+    $('#end-eyebrow').textContent = `${G.side==='def'?'Defending':'Besieging'} · ${DIFF[G.diff].label} · ${fmtTime(WD.t)} of fighting`;
+    $('#end-title').textContent = won ? 'Victory' : 'Defeat';
+    const R2 = {
+      capture: G.side==='att' ? 'Your banner flies over the keep. Harrowmere is yours.' : 'The enemy held the keep. Harrowmere has fallen.',
+      routed:  G.side==='att' ? 'Your last soldiers have fallen or fled. The siege is broken.' : 'The last of the attackers are dead or fleeing. Harrowmere stands.',
+      time:    G.side==='att' ? 'A relief army arrived before you could take the keep. You are forced to withdraw.' : 'You held out until the relief army arrived. Harrowmere stands.',
+    };
+    $('#end-reason').textContent = R2[reason];
+    const st = WD.stats, me = G.side, them = G.side==='def'?'att':'def';
+    $('#end-stats').innerHTML = `<span class="h"></span><span class="h">Yours</span><span class="h">Enemy</span>
+      <span>Took the field</span><b>${st[me].start}</b><b>${st[them].start}</b>
+      <span>Lost</span><b>${st[me].lost}</b><b>${st[them].lost}</b>
+      <span>Wall breaches</span><b style="grid-column:span 2">${WD.segs.filter(s=>s.hp<=0&&!s.gate).length}${gateSeg().hp<=0?', and the gate broken':''}</b>
+      <span>Towers destroyed</span><b style="grid-column:span 2">${WD.works.towers} of ${WD.towers.length}</b>`;
+    show('end');
+  }, 1800);
+}
+$('#btn-again').addEventListener('click', ()=>{ running=false; startCampaign(G.side, G.diff); });
+$('#btn-menu').addEventListener('click', ()=>{ running=false; G=null; show('start'); requestAnimationFrame(paintHero); });
+$('#b-pause').addEventListener('click', togglePause);
+function togglePause(){ paused=!paused; $('#b-pause').textContent = paused?'Resume':'Pause'; if(paused) toast('Paused', 100000); else $('#toast').classList.remove('on'); }
+document.querySelectorAll('#speed button').forEach(b=>b.addEventListener('click',()=>{ speed=+b.dataset.sp; setPressed('#speed button','sp',b.dataset.sp); }));
+$('#b-view').addEventListener('click', ()=>{ if(R) setView(viewIdx+1); });
+$('#b-turn').addEventListener('click', ()=>{ turnMode=!turnMode; $('#b-turn').setAttribute('aria-pressed', String(turnMode)); toast(turnMode ? 'Drag to turn the view. Tap Turn again to select troops.' : 'Drag to select troops.'); });
+
+// ---- input ----
+const selected = () => WD.units.filter(u=>u.sel);
+function clearSel(){ WD.units.forEach(u=>u.sel=false); }
+function issueOrder(sx, sy, amove){
+  const sel = selected().filter(u=>!(u.type==='stower' && u.docked)); if(!sel.length) return false;
+  const p = groundAt(sx,sy); if(!p) return false;
+  p.x = clamp(p.x, 8, W-8); p.y = clamp(p.y, 8, H-8);
+  const enemyTeam = myTeam()==='def'?'att':'def';
+  const foe = unitAtScreen(sx, sy, enemyTeam);
+  const st = !foe && myTeam()==='att' ? structAtScreen(sx, sy) : null;
+  const movers = [];
+  for(const u of sel){
+    const s = UNITS[u.type];
+    u.target=null; u.goal=null; u.think=0;
+    if(foe && canHitUnits(u)){ u.mode='attack'; u.order=foe; continue; }
+    if(st){
+      if(u.type==='stower' && st.kind==='seg' && !st.gate){ u.mode='dock'; u.order=st; continue; }
+      if(s.artillery || u.type==='inf' || u.type==='sapper' || (u.type==='ram' && st.kind==='seg')){ u.mode='attack'; u.order=st; continue; }
+    }
+    movers.push(u);
+  }
+  const n = movers.length, cols = Math.ceil(Math.sqrt(n)), rows = Math.ceil(n/cols);
+  movers.sort((a,b)=>a.y-b.y || a.x-b.x).forEach((u,i)=>{
+    const ox = ((i%cols)-(cols-1)/2)*15, oy = (Math.floor(i/cols)-(rows-1)/2)*15;
+    u.mode = amove ? 'amove' : 'move'; u.order = {x:clamp(p.x+ox,8,W-8), y:clamp(p.y+oy,8,H-8)};
+  });
+  const mk = foe ? foe : st ? (st.kind==='seg' ? nearestOnSeg(st,p) : st) : p;
+  marks.push({x:mk.x,y:mk.y,life:0.6,c: foe||st ? '#e8705a' : (amove?'#f0b25a':'#f6e7a8')});
+  return true;
+}
+const ptrs = new Map();
+let down=null, two=null, lastClick={t:0,type:null};
+const selbox = $('#selbox');
+function rel(e){ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+function showBox(a,b){ selbox.style.display='block'; selbox.style.left=Math.min(a.x,b.x)+'px'; selbox.style.top=Math.min(a.y,b.y)+'px'; selbox.style.width=Math.abs(b.x-a.x)+'px'; selbox.style.height=Math.abs(b.y-a.y)+'px'; }
+function hideBox(){ selbox.style.display='none'; }
+function twoState(){ const [a,b] = [...ptrs.values()]; return {mx:(a.x+b.x)/2, my:(a.y+b.y)/2, d:Math.hypot(a.x-b.x,a.y-b.y)}; }
+cv.addEventListener('contextmenu', e=>e.preventDefault());
+cv.addEventListener('pointerdown', e=>{
+  if(!WD || WD.over || !R || !R.scene) return;
+  cv.setPointerCapture(e.pointerId);
+  const p = rel(e); ptrs.set(e.pointerId, p);
+  if(ptrs.size===2){ down=null; hideBox(); two=twoState(); return; }
+  if(ptrs.size>2) return;
+  let mode;
+  if(e.pointerType==='mouse') mode = e.button===1 || (e.button===2 && e.shiftKey) ? 'pan' : e.button===2 ? 'rorbit' : (turnMode ? 'orbit' : 'sel');
+  else mode = turnMode ? 'orbit' : 'sel';
+  down = {p, last:p, btn:e.button, shift:e.shiftKey, mode, moved:false};
+});
+cv.addEventListener('pointermove', e=>{
+  if(!ptrs.has(e.pointerId)) return;
+  const p = rel(e); ptrs.set(e.pointerId, p);
+  if(ptrs.size>=2 && two){
+    const n = twoState();
+    orbit(n.mx-two.mx, (n.my-two.my)*0.8);
+    if(two.d>10 && n.d>10) zoom(two.d/n.d);
+    two = n; return;
+  }
+  if(!down) return;
+  if(!down.moved && Math.hypot(p.x-down.p.x, p.y-down.p.y) > 8) down.moved = true;
+  if(!down.moved) return;
+  const dx = p.x-down.last.x, dy = p.y-down.last.y; down.last = p;
+  if(down.mode==='sel') showBox(down.p, p);
+  else if(down.mode==='pan') pan(dx, dy);
+  else orbit(dx, dy);
+});
+function endPtr(e){
+  if(!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if(two){ if(ptrs.size<2) two=null; down=null; return; }
+  if(!down) return;
+  const d = down; down = null; hideBox();
+  if(e.type==='pointercancel') return;
+  const p = rel(e);
+  if(d.mode==='sel' && d.moved){
+    const x0=Math.min(d.p.x,p.x), x1=Math.max(d.p.x,p.x), y0=Math.min(d.p.y,p.y), y1=Math.max(d.p.y,p.y);
+    if(!d.shift) clearSel();
+    for(const u of WD.units){ if(u.team!==myTeam()) continue; const o=R.units.get(u.id); if(!o) continue; const q=o.root.position, s=toScreen(q.x,q.y+6,q.z); if(s.z<1 && s.x>=x0 && s.x<=x1 && s.y>=y0 && s.y<=y1) u.sel=true; }
+    return;
+  }
+  if(d.moved) return;
+  if(d.mode==='rorbit'){ issueOrder(p.x, p.y, armedAmove); armedAmove=false; updateCmdBtns(); return; }
+  if(d.mode!=='sel' && d.mode!=='orbit') return;
+  const mine = unitAtScreen(p.x, p.y, myTeam());
+  if(mine && !armedAmove){
+    const now = performance.now();
+    if(now-lastClick.t < 350 && lastClick.type===mine.type){ WD.units.forEach(u=>{ if(u.team===myTeam() && u.type===mine.type) u.sel=true; }); }
+    else { if(!d.shift) clearSel(); mine.sel = !d.shift || !mine.sel; }
+    lastClick = {t:now, type:mine.type};
+    return;
+  }
+  if(selected().length){ issueOrder(p.x, p.y, armedAmove); armedAmove=false; updateCmdBtns(); }
+}
+cv.addEventListener('pointerup', endPtr);
+cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', e=>{ if(!R) return; e.preventDefault(); zoom(Math.exp(e.deltaY*0.0012)); }, {passive:false});
+function updateCmdBtns(){ $('#c-amove').classList.toggle('armed', armedAmove); }
+function cmd(c){
+  if(!WD) return;
+  const me = myTeam();
+  if(c==='all'){ clearSel(); WD.units.forEach(u=>{ if(u.team===me && !UNITS[u.type].engine) u.sel=true; }); }
+  if(c==='siege'){ clearSel(); WD.units.forEach(u=>{ if(u.team===me && UNITS[u.type].engine) u.sel=true; }); }
+  if(c==='amove'){ if(selected().length){ armedAmove=!armedAmove; if(armedAmove) toast('Attack-move: click a destination'); } else toast('Select troops first'); }
+  if(c==='hold') selected().forEach(setHold);
+  if(c==='auto') selected().forEach(u=>{ u.mode='auto'; u.order=null; u.think=0; });
+  updateCmdBtns();
+}
+document.querySelector('.cmds').addEventListener('click', e=>{ const b=e.target.closest('button[data-cmd]'); if(b) cmd(b.dataset.cmd); });
+window.addEventListener('keydown', e=>{
+  if(screens.siege.hidden || !WD || WD.over) return;
+  const k = e.key.toLowerCase();
+  if(k===' '){ e.preventDefault(); togglePause(); }
+  else if(k==='a' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); cmd('all'); }
+  else if(k==='a') cmd('amove');
+  else if(k==='s') cmd('hold');
+  else if(k==='d') cmd('auto');
+  else if(k==='q' && R) orbit(-40,0);
+  else if(k==='e' && R) orbit(40,0);
+  else if(k==='v' && R) setView(viewIdx+1);
+  else if((k==='='||k==='+') && R) zoom(0.85);
+  else if(k==='-' && R) zoom(1.18);
+  else if(k==='escape'){ clearSel(); armedAmove=false; updateCmdBtns(); }
+  else if(k==='1'||k==='2'||k==='3'){ speed=+k; setPressed('#speed button','sp',k); }
+});
+
+window.addEventListener('resize', ()=>{ paintHero(); paintPreview(); });
+requestAnimationFrame(paintHero);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ paintHero(); });
+
+// ================= headless test hook (unchanged rules) =================
+window.__siege = {
+  simulate(seed, opts={}){
+    rnd = mulberry32(seed);
+    const D = newSide('def'), A = newSide('att');
+    D.plan = opts.defPlan || pick(Object.keys(AI_PLANS.def)); A.plan = opts.attPlan || pick(Object.keys(AI_PLANS.att));
+    const md = opts.defMult||1, ma = opts.attMult||1;
+    for(let d=1; d<=DAYS; d++){ aiBuild(D,false); aiBuild(A,false); aiAssign(D); aiAssign(A); gather(D,md); gather(A,ma); }
+    aiBuild(D,true); aiBuild(A,true);
+    WD = buildWorld(D,A); WD.headless = true;
+    let n=0; while(!WD.over && n<20000){ step(STEP); n++; }
+    const out = {winner:WD.winner, reason:WD.reason, t:Math.round(WD.t), def:D.plan, att:A.plan, lost:{att:WD.stats.att.lost+'/'+WD.stats.att.start, def:WD.stats.def.lost+'/'+WD.stats.def.start}, breaches:WD.works.breaches, gate:gateSeg().hp<=0};
+    WD = null; rnd = Math.random; return out;
+  },
+  // jump straight to a siege with a sample army (for testing the 3D field)
+  demo(side='att'){
+    G = {side, enemy:side==='def'?'att':'def', diff:'normal', day:7, final:true, log:[]};
+    const D = {owned:{wall:1,tower:4,gate:1,moat:1,oil:1,archer:14,spear:10,maa:4}};
+    const A = {owned:{inf:30,archer:12,sapper:5,ram:2,stower:2,catapult:2,treb:1,mantlet:2}};
+    G.P = side==='def'?D:A; G.A = side==='def'?A:D; beginSiege();
+  }
+};
+})();
+</script>
+</body></html>
