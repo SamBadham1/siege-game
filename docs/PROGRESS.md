@@ -3,21 +3,21 @@
 > Read this first. Updated at the end of every build step. Spec: `docs/SPEC.md`.
 
 ## Current state
-The modular Vite/Three.js port is complete and plays exactly like `legacy/siege-3d.html`: `npm test` passes (3/3) and `npm run build` succeeds.
-Not built yet: campaign unit tests, placement, economy growth, save/resume, balance tooling, in-game help, sound, deploy.
+The modular Vite/Three.js port is complete and plays exactly like `legacy/siege-3d.html`. `npm test` passes 30/30: 3 battle regression tests plus 27 campaign unit tests (`test/campaign.test.js`). `npm run build` succeeds.
+Not built yet: placement, economy growth, save/resume, balance tooling, in-game help, sound, deploy.
 The spec's build order is a draft that the owner has not yet confirmed (Q1).
 
-**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `5819281` (spec change for steps 3–4 is committed on top)
+**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `8db3550` (Step 2 is committed on top)
 
 ## Next step
-Step 2: Campaign logic tests. Done when: `npm test` passes, with `test/campaign.test.js` covering `costOf`, `canAfford`, `buyItem`, `undoItem`, `assignCrew`, `gather`, `endDay`.
-Blocked by: none (Q1 may reorder steps).
+Step 3: Placement and approach. Done when: `npm test` passes with the fixture unchanged; unit tests show `buildWorld` uses the chosen tower slots and assault segment and builds today's world when nothing is chosen; in the browser a placed tower stands in its slot in the 3D siege (mouse and touch).
+Blocked by: none (Q1 may reorder steps; Q6 is out of scope for this step).
 
 ## Steps
 | # | Step | Status | Evidence / notes |
 |---|---|---|---|
 | 1 | Baseline: modular port | done | `npm test` → 3 pass, 0 fail (24.8 s); `npm run build` → built in 31.9 s. 2026-12-10 |
-| 2 | Campaign logic tests | not started | |
+| 2 | Campaign logic tests | done | `npm test` → 30 pass, 0 fail (24.8 s); 27 tests in `test/campaign.test.js`. 2026-12-12 |
 | 3 | Placement and approach | not started | Fixture must stay unchanged |
 | 4 | Economy growth | not started | Needs Q2 (regenerates the fixture) |
 | 5 | Save and resume | not started | |
@@ -46,6 +46,12 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 - [ ] Q6: Upgrade walls per side (west, north, south) instead of all at once? (owner: project owner)
 
 ## Session log (newest first; never edit old entries)
+
+### 2026-12-12 · Claude (Opus 5.5) · Step 2 · done
+- **Changed:** `test/campaign.test.js` (new, 27 tests: `costOf`, `canAfford`, `buyItem`, `undoItem`, `assignCrew`, `gather`, `endDay`, `startCampaign`); `docs/PROGRESS.md`. No game code changed.
+- **Evidence:** start of session `npm test` → 3 pass (24.2 s), matching the log. After: `npm test` → `tests 30, pass 30, fail 0` (24.8 s); `node --test test/campaign.test.js` alone runs in about 0.2 s.
+- **Decisions:** none. Tests seed the RNG with `mulberry32(1)` so the AI opponent's plan is fixed. On the siege day a scout rumour can be logged after the "Dawn." line, so the test looks at the two newest log entries.
+- **Next:** Step 3: placement and approach.
 
 ### 2026-12-12 · Claude (Opus 5.5) · Spec change · done
 - **Changed:** `docs/SPEC.md` (new steps 3 and 4, later steps renumbered 5–9, Q2 wording, new Q6); `docs/PROGRESS.md`.
