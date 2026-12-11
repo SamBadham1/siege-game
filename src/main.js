@@ -10,8 +10,10 @@ import { simulate } from './game/headless.js';
 import { initPlanUI } from './ui/plan.js';
 import { initSiegeUI, beginSiege, demo } from './ui/siege.js';
 import { initHelp } from './ui/help.js';
+import { initAudio, stats as soundStats, audioState, measure, SOUNDS } from './audio/sfx.js';
 import { renderStats, R } from './render3d/index.js';
 
+initAudio();
 initPlanUI();
 initSiegeUI();
 initHelp();
@@ -21,5 +23,7 @@ window.__siege = {
   simulate,
   demo(side='att'){ setG(demo(side)); beginSiege(); },
   stats: renderStats,
+  // sound checks: __siege.sound.state(), __siege.sound.stats, await __siege.sound.measure('gate')
+  sound: { state: audioState, stats: soundStats, measure, names: Object.keys(SOUNDS) },
   get R(){ return R; },
 };

@@ -62,5 +62,5 @@ Each step has a check. A step is done only when its check has been run and passe
 - [x] Q3: What is the balance target? **Answered 2026-12-12 by the owner: 45–55% attacker wins in AI-vs-AI at Normal.** Whether difficulty should shift it is split out as Q7.
 - [ ] Q7: How far should Easy and Hard move the odds? `npm run balance` currently shows a Hard AI attacker winning 99% and an Easy AI defender holding 9%. (owner: project owner)
 - [ ] Q4: Which host: GitHub Pages, itch.io, Netlify, other? (owner: project owner)
-- [ ] Q5: Sound source: synthesised in Web Audio (no asset files) or recorded samples (need licences)? (owner: project owner)
+- [x] Q5: Sound source: synthesised in Web Audio (no asset files) or recorded samples (need licences)? **Answered 2026-12-12 by the owner: synthesised.** Built in Step 8 (`src/audio/sfx.js`).
 - [ ] Q6: Should walls be upgraded per side (west, north, south) instead of all at once? It was left out of step 3 because it changes wall costs and balance. (owner: project owner)

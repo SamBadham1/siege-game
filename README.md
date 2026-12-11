@@ -18,7 +18,7 @@ npm run dev      # start the dev server, then open the URL it prints
 | `npm run dev` | Dev server with hot reload |
 | `npm run build` | Production build into `dist/` (static files, host anywhere) |
 | `npm run preview` | Serve the `dist/` build locally |
-| `npm test` | Unit tests for the campaign, placement and economy, plus battle regression tests (about 25 seconds) |
+| `npm test` | Unit tests for the campaign, placement, economy, saving and sound events, plus battle regression tests (about 30 seconds) |
 | `npm run fixture` | Re-record the battle results after a deliberate rules or AI change (see Tests) |
 | `npm run balance` | Balance report: AI-vs-AI win rates at Normal (target 45–55% attacker wins), by plan matchup and by difficulty. About 2 minutes; `-- --seeds 400` for more |
 
@@ -30,6 +30,8 @@ The build uses relative paths, so `dist/` works from any folder: GitHub Pages, i
 2. **Build.** Defenders raise walls, towers, a moat and boiling oil, and recruit a garrison. Attackers build rams, siege towers, catapults and trebuchets, and raise an army.
 3. **Place.** On the planning map, defenders tap a tower and then an empty slot to move it, and choose where the spearmen stand. Attackers choose which stretch of the west wall the assault falls on. These choices are free and can change until the siege starts.
 4. **Siege.** Defenders hold the keep for four minutes. Attackers take the keep and hold it for ten seconds.
+
+The siege has sound: stones landing, rams, walls and towers coming down, the gate breaking, boiling oil, and a horn call at the end. Every sound is synthesised in the browser (no audio files), and nothing plays until you first click, tap or press a key. **Mute** in the siege's top bar, or M, turns it off, and the game remembers.
 
 **How to play** on the start screen, and **Help** on the planning and siege screens, open a short guide to all of this. It opens by itself on your first visit only. Opening it during a siege pauses the battle.
 
@@ -47,6 +49,7 @@ The campaign is saved in the browser at the start of each planning day. **Contin
 | Camera presets | V | **View** |
 | Attack-move, hold, auto | A, S, D | Buttons in the bottom bar |
 | Pause, speed | Space, 1 / 2 / 3 | Buttons in the top bar |
+| Sound on or off | M, or **Mute** | **Mute** |
 
 The **Drag** button cycles what a one-finger drag does: select troops, turn the view, or pan it. Taps always select and give orders.
 
@@ -76,6 +79,7 @@ src/
     sync.js           Copies simulation state into the scene each frame
     camera.js         Orbit camera and preset views
     picking.js        Screen-to-world picking
+  audio/sfx.js        Synthesised sound effects (Web Audio), started at the first gesture
   ui/
     dom.js            Screen switching and toasts
     help.js           The "How to play" panel; opens by itself on the first visit only
@@ -90,6 +94,7 @@ test/
   layout.test.js      Tower slots, spear post and assault target
   economy.test.js     Hiring crews, site upgrades, market exchange, AI use of them
   save.test.js        Saving and loading; broken saves are discarded
+  sound.test.js       Battle sound events: names, positions, none when headless
   sim.test.js         Battles still give the recorded results
   fixture-runs.js     The 69 seeded games behind fixtures/sim-results.json
 legacy/siege-3d.html  The original single-file version, kept for reference
@@ -99,7 +104,7 @@ The simulation runs at a fixed 30 steps a second and is separate from rendering.
 
 ## Tests
 
-`npm test` plays 69 AI-vs-AI campaigns and sieges from fixed seeds and compares every result (winner, how they won, time, losses, breaches) against `test/fixtures/sim-results.json`. Up to Step 3 those were the original single-file game's results; since Step 4 (economy) they are the current rules' results. If you change the rules or the AI on purpose, run `npm run fixture` and log the decision with the before and after win rates it prints; if you didn't mean to change them, a failing test tells you something moved. The unit tests run in well under a second on their own: `node --test test/campaign.test.js test/layout.test.js test/economy.test.js test/save.test.js`.
+`npm test` plays 69 AI-vs-AI campaigns and sieges from fixed seeds and compares every result (winner, how they won, time, losses, breaches) against `test/fixtures/sim-results.json`. Up to Step 3 those were the original single-file game's results; since Step 4 (economy) they are the current rules' results. If you change the rules or the AI on purpose, run `npm run fixture` and log the decision with the before and after win rates it prints; if you didn't mean to change them, a failing test tells you something moved. The unit tests run in a few seconds on their own: `node --test test/campaign.test.js test/layout.test.js test/economy.test.js test/save.test.js test/sound.test.js`.
 
 ## Debugging
 
@@ -108,6 +113,7 @@ In the browser console:
 - `__siege.demo('att')` or `__siege.demo('def')` jumps straight into a siege with sample armies.
 - `__siege.stats()` shows draw calls, triangles, GPU memory and the current quality tier.
 - `__siege.simulate(42)` plays a whole AI-vs-AI game with seed 42 and returns the result.
+- `__siege.sound.state()` is the audio state (`none` until the first gesture, then `running`); `__siege.sound.stats` counts the sounds played and dropped; `await __siege.sound.measure('gate')` renders one sound offline and reports its length and level.
 
 ## Performance notes
 

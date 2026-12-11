@@ -13,8 +13,11 @@ export const ents = {att:[], def:[]};
 export const hooks = {
   toast(msg){},
   finish(winner, reason){},
+  /** A battle event worth hearing, at field position (x, y). Never draws random numbers. */
+  sound(name, x, y){},
 };
 const toast = msg => { if(!WD.headless) hooks.toast(msg); };
+const sfx = (name, x, y) => { if(!WD.headless) hooks.sound(name, x, y); };
 function finish(winner, reason){
   WD.over = true; WD.winner = winner; WD.reason = reason;
   if(!WD.headless) hooks.finish(winner, reason);
@@ -248,8 +251,8 @@ function hurtStruct(st, dmg){
   st.hp -= dmg;
   if(st.hp <= 0){
     st.hp = 0;
-    if(st.kind==='seg'){ WD.works.breaches++; toast(st.gate ? 'The gate has been smashed open!' : `The ${({w:'west',n:'north',s:'south'})[st.wall]} wall is breached!`); const m=segMid(st); burst(m.x,m.y,'#9a917f',22,70); }
-    else { WD.works.towers++; toast('A tower has fallen.'); burst(st.x,st.y,'#9a917f',22,70); }
+    if(st.kind==='seg'){ WD.works.breaches++; toast(st.gate ? 'The gate has been smashed open!' : `The ${({w:'west',n:'north',s:'south'})[st.wall]} wall is breached!`); const m=segMid(st); burst(m.x,m.y,'#9a917f',22,70); sfx(st.gate?'gate':'breach', m.x, m.y); }
+    else { WD.works.towers++; toast('A tower has fallen.'); burst(st.x,st.y,'#9a917f',22,70); sfx('collapse', st.x, st.y); }
   }
 }
 function fireArrow(src, tgt, dmg, team){ WD.proj.push({kind:'arrow', x:src.x, y:src.y, t:tgt, dmg, team}); }
@@ -266,6 +269,7 @@ function impact(p){
   for(const t of WD.towers) if(t.hp>0 && dist(t,p.to) < p.splash*0.5+17) hurtStruct(t, p.sdmg);
   for(const u of WD.units) if(!u.dead && u.team!==p.team && dist(u,p.to) < p.splash) hurt(u, p.dmg, 'stone');
   burst(p.to.x, p.to.y, '#a59a82', p.big?14:9, 45);
+  sfx(p.big?'bigImpact':'impact', p.to.x, p.to.y);
   WD.decals.push({x:p.to.x,y:p.to.y,r:p.big?7:5,c:'rgba(60,48,32,.35)'});
 }
 function attack(u, t, tp){
@@ -278,7 +282,7 @@ function attack(u, t, tp){
     const dmg = u.type==='ram' ? (t.gate ? s.gateDmg : s.wall) : s.wall;
     if(!dmg){ u.target=null; return; }
     hurtStruct(t, dmg); u.cd=s.cd; u.fireT=0.35;
-    if(u.type==='ram') burst(tp.x,tp.y,'#8a6a44',5,40);
+    if(u.type==='ram'){ burst(tp.x,tp.y,'#8a6a44',5,40); sfx('ram', tp.x, tp.y); }
     return;
   }
   let dmg = s.dmg; if(s.vsEngine && UNITS[t.type].engine) dmg *= s.vsEngine;
@@ -356,7 +360,7 @@ export function step(dt){
     const vic = w.units.filter(u=>!u.dead && u.team==='att' && dist(u,gp)<70);
     if(vic.length>=3 || vic.some(v=>UNITS[v.type].engine)){
       for(const v of vic) hurt(v, 45, 'oil');
-      o.charges--; o.cd = 7; burst(gp.x-10, gp.y, '#d08a2a', 24, 50, 24); burst(gp.x-10, gp.y, '#2b2014', 12, 30, 24);
+      o.charges--; o.cd = 7; burst(gp.x-10, gp.y, '#d08a2a', 24, 50, 24); burst(gp.x-10, gp.y, '#2b2014', 12, 30, 24); sfx('oil', gp.x, gp.y);
       toast(o.charges ? 'Boiling oil poured on the gate!' : 'Boiling oil poured. That cauldron is empty.');
     } else o.cd = 0.3;
   }

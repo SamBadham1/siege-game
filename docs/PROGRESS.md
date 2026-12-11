@@ -8,15 +8,16 @@ The battle fixture is now `test/fixtures/sim-results.json` (current rules, regen
 Step 5: the campaign is saved to `localStorage` at the start of each planning day; the start screen offers Continue; broken saves are discarded with a notice.
 Step 6: `npm run balance` reports AI-vs-AI win rates; tuned to 50.0% attacker wins at Normal over 200 seeds (target 45–55%); no plan matchup at 0% or 100%.
 Step 7: a "How to play" panel (`<dialog>`) opens from the start (How to play), planning and siege (Help) screens, at the section for that screen; it opens by itself on the first visit only (`harrowmere.helpSeen`); in a siege it pauses the battle.
-`npm test` passes 92/92: 3 battle regression, 27 campaign, 18 layout, 17 economy, 27 save. `npm run build` succeeds.
-Not built yet: sound, deploy.
+Step 8: synthesised Web Audio sound for battle events (stone impacts, rams, breaches, towers falling, the gate, oil) and victory/defeat, panned to where they happen; no audio before the first gesture; Mute button and M key, remembered (`harrowmere.muted`).
+`npm test` passes 95/95: 3 battle regression, 27 campaign, 18 layout, 17 economy, 27 save, 3 sound. `npm run build` succeeds.
+Not built yet: release build and deploy.
 The spec's build order is a draft that the owner has not yet confirmed (Q1).
 
-**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `05a7870` (Step 7 is committed on top)
+**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `15f3241` (Step 8 is committed on top)
 
 ## Next step
-Step 8: Sound. Done when: effects play for battle events (impacts, breaches, gate falling, victory or defeat) in the browser; a mute toggle survives a reload; no autoplay warnings in the console.
-Blocked by: Q5 (synthesised or sampled sound?). Q7 (difficulty spread) is also open but does not block Step 8.
+Step 9: Release build and deploy. Done when: `npm run build` shows a separate three.js vendor chunk; the public URL loads and a full game plays on desktop and on a phone.
+Blocked by: Q4 (which host?). Q7 (difficulty spread) is also open but does not block Step 9.
 
 ## Steps
 | # | Step | Status | Evidence / notes |
@@ -28,7 +29,7 @@ Blocked by: Q5 (synthesised or sampled sound?). Q7 (difficulty spread) is also o
 | 5 | Save and resume | done | `npm test` → 92 pass, 0 fail (27 save tests); browser (Edge, mouse + touch) reload on day 3 → Continue → same day, stores, crews and forces. 2026-12-12 |
 | 6 | Balance pass | done | `npm run balance` → attacker wins 100/200 = 50.0% (95% range 43–57%), `OK`, exit 0; matchups 24–85%; fixture regenerated; `npm test` → 92 pass. 2026-12-12 |
 | 7 | In-game help | done | Browser (Edge, mouse 1366×900 + touch 390×844): opens by itself on first visit, not after reload; opens from start, planning and siege screens; siege pauses while open; no console errors. `npm test` → 92 pass. 2026-12-12 |
-| 8 | Sound | not started | Needs Q5 |
+| 8 | Sound | done | Browser (Edge with the real autoplay rule, mouse 1366×900 + touch 844×390): no AudioContext before the first gesture, then `running`; all 9 sounds render non-silent offline; a 3× siege played impact, bigImpact, ram, oil, collapse, gate and victory; mute → 0 sounds, survives reload, unmute → sounds again; no autoplay warnings. `npm test` → 95 pass, fixture unchanged. 2026-12-12 |
 | 9 | Release build and deploy | not started | Needs Q4 |
 
 Status values: `not started` · `in progress` · `partial` · `done` · `blocked`
@@ -64,15 +65,29 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 | 2026-12-12 | "Seen" is remembered (`harrowmere.helpSeen` in localStorage) when the panel is closed, by any means, not when it opens | A reload before reading it shows it again; if the browser blocks storage, it opens on every visit rather than never | Claude |
 | 2026-12-12 | Opening help in a siege pauses the battle and closing it resumes, unless the player had already paused; siege keyboard shortcuts are ignored while it is open | Reading the controls should not cost the battle | Claude |
 | 2026-12-12 | The localStorage fallback moved from `save-ui.js` to a shared `src/ui/storage.js` (`storage`, `getPref`, `setPref`) | Help uses it now and the mute setting (Step 8) will too | Claude |
+| 2026-12-12 | Q5: sound is synthesised in Web Audio; no audio files | Owner: "synthesised sound" | Owner |
+| 2026-12-12 | The simulation reports sounds through `hooks.sound(name, x, y)` like `toast` and `finish`: never when headless and without drawing random numbers | Keeps `src/game/` free of the browser and battle results unchanged (fixture test passes untouched) | Claude |
+| 2026-12-12 | Sounds: stone impact (catapult and trebuchet), ram blow, wall breach, tower collapse, gate breaking, boiling oil, victory and defeat horn calls. No sounds for arrows or melee | The spec's events plus the other big moments; arrows and melee would be constant noise | Claude |
+| 2026-12-12 | The AudioContext is created at the first `pointerup` or `keydown` (capture phase), never at load; later gestures resume it if the browser suspended it | Browsers' autoplay rule; `pointerup` counts as a gesture for touch, `pointerdown` does not | Claude |
+| 2026-12-12 | At most 14 sounds at once, and a minimum gap between repeats of one sound (impact 0.07 s, trebuchet 0.12 s, ram 0.09 s, oil 0.5 s); master volume 0.55 through a compressor | Keeps 3× speed from turning into noise or clipping | Claude |
+| 2026-12-12 | Stereo pan follows the event's position on screen (up to 60% to one side); events off screen or behind the camera play at 45% volume | Cheap sense of place without 3D audio | Claude |
+| 2026-12-12 | Mute is a **Mute** button in the siege top bar (pressed = muted) and the M key; stored as `harrowmere.muted` = `"1"`/`"0"`; no sound control outside the siege | Sound only plays in the siege; the button fits the phone top bar in both orientations | Claude |
 
 ## Open questions
 - [ ] Q7: How far should Easy and Hard move the odds? Now (`npm run balance`, 100 seeds): AI attacking wins 35% Easy / 53% Normal / 99% Hard; AI defending holds 9% / 47% / 68%. (owner: project owner)
 - [ ] Q1: Is the build order right? (owner: project owner)
 - [ ] Q4: Deploy host? (owner: project owner)
-- [ ] Q5: Synthesised or sampled sound? (owner: project owner)
 - [ ] Q6: Upgrade walls per side (west, north, south) instead of all at once? (owner: project owner)
 
 ## Session log (newest first; never edit old entries)
+
+### 2026-12-12 · Claude (Opus 5.5) · Step 8 · done
+- **Changed:** new `src/audio/sfx.js` (9 synthesised sounds, unlock on first gesture, voice cap and repeat gaps, mute, `measure` for offline checks); `src/game/sim.js` (`hooks.sound` and 5 call sites: impact, ram, breach/gate, tower collapse, oil); `src/ui/siege.js` (pan and volume from the screen position, victory/defeat call, Mute button and M key, remembered); `src/main.js` (`initAudio`, `__siege.sound` debug hook); `index.html` (`#b-mute`, Sound row in the help table, legend); new `test/sound.test.js` (3 tests); `README.md`; `docs/SPEC.md` (Q5 answered).
+- **Evidence:** start of session: repo clean at `15f3241`, pushed. `node --test test/sound.test.js` → 3 pass. `npm test` → `tests 95, pass 95, fail 0` (32.9 s); the fixture test passes unchanged, so sound does not alter battles. `npm run build` → `✓ built`. Browser (Vite + `playwright-core` driving Edge headless with `--autoplay-policy=user-gesture-required`, scratchpad script `check-step8.mjs`, `AudioContext` wrapped to log `navigator.userActivation.hasBeenActive` at creation), the same for mouse (1366×900) and touch (844×390): before any gesture state `none`, 0 contexts; offline render of every sound non-silent (peak 0.27–1.2, rms 0.019–0.11); after clicking/tapping Begin: one context, created after the gesture, state `running`; `__siege.demo('att')` at 3× to the end (Victory): mouse played impact 23, bigImpact 8, ram 9, oil 3, collapse 3, gate 1, victory 1 (8 dropped by the limits); touch similar. Mute (M key on desktop, button on touch) → `aria-pressed="true"`, pref `"1"`, 0 sounds in 8 s at 3×; reload → still muted, 0 sounds in 8 s; unmute → pref `"0"`, 22 (mouse) / 19 (touch) sounds in 8 s. No autoplay warnings, no console errors. Phone screenshots (390×844 and 844×390): the Mute button fits the top bar.
+- **Not seen live:** the `breach` and `defeat` sounds did not come up in the browser runs (the demo attackers broke the gate, not a wall, and won). Both render non-silent offline; `breach` is also reported in the Node test's siege; `defeat` is the other branch of the same one-line choice as `victory`.
+- **Decisions:** see table (Q5; hook; which sounds; unlock; limits; pan; mute).
+- **Notes:** the Step 7 dev server's node process outlived its stopped task and still held port 5199; it served the current files for this check and was stopped afterwards (`Stop-Process`). Peak levels above 1.0 are from the offline render without the live compressor and master volume.
+- **Next:** Step 9: release build and deploy, which needs Q4 (host) answered first.
 
 ### 2026-12-12 · Claude (Opus 5.5) · Step 7 · done
 - **Changed:** new `src/ui/help.js` (open at a section, backdrop/Escape/Close to close, first-visit auto-open, seen flag on close); new `src/ui/storage.js` (localStorage fallback moved from `save-ui.js`, plus `getPref`/`setPref`); `src/ui/save-ui.js` (uses it, same behaviour); `src/ui/siege.js` (Help pauses and resumes; shortcuts ignored while open); `src/main.js` (`initHelp`); `index.html` (`#help` dialog, buttons `#b-help-start`, `#b-help-plan`, `#b-help-siege`); `src/styles.css`; `README.md`.

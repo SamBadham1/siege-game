@@ -9,6 +9,9 @@ import { screens, show, setPressed, toast, hideToast } from './dom.js';
 import { newCampaign, toMenu } from './plan.js';
 import { finishCampaign } from './save-ui.js';
 import { helpOpen } from './help.js';
+import { getPref, setPref } from './storage.js';
+import { play, setMuted, isMuted } from '../audio/sfx.js';
+import { X3, Z3 } from '../render3d/context.js';
 
 const cv = $('#cv');
 let running=false, paused=false, speed=1, armedAmove=false, lastFrame=0, acc=0, autoPaused=false, helpPaused=false;
@@ -21,6 +24,20 @@ const COARSE = matchMedia('(pointer:coarse)').matches;
 // the simulation reports events through hooks
 hooks.toast = msg => toast(msg);
 hooks.finish = (winner, reason) => showEnd(winner, reason);
+// battle sounds pan towards where they happen on screen, and are quieter off screen
+hooks.sound = (name, x, y) => {
+  let lr = 0, vol = 1;
+  if(R.scene){
+    const s = toScreen(X3(x), 4, Z3(y)), ahead = s.z < 1;
+    if(ahead) lr = clamp((s.x/R.w)*2 - 1, -1, 1) * 0.6;
+    if(!ahead || s.x < 0 || s.x > R.w || s.y < 0 || s.y > R.h) vol = 0.45;
+  }
+  play(name, {pan:lr, vol});
+};
+
+export const MUTE_KEY = 'harrowmere.muted';
+function showMuted(){ $('#b-mute').setAttribute('aria-pressed', String(isMuted())); }
+function toggleMute(){ setMuted(!isMuted()); setPref(MUTE_KEY, isMuted() ? '1' : '0'); showMuted(); toast(isMuted() ? 'Sound off' : 'Sound on', 1200); }
 
 export function beginSiege(){
   const D = G.side==='def'?G.P:G.A, A = G.side==='att'?G.P:G.A;
@@ -87,6 +104,7 @@ function updateHud(){
 function showEnd(winner, reason){
   finishCampaign(); // the campaign is over, so there is nothing left to continue
   const won = winner===G.side;
+  setTimeout(()=>play(won ? 'victory' : 'defeat'), 700);
   setTimeout(()=>{
     running = false;
     $('#end-eyebrow').textContent = `${G.side==='def'?'Defending':'Besieging'} · ${DIFF[G.diff].label} · ${fmtTime(WD.t)} of fighting`;
@@ -240,6 +258,7 @@ function onKey(e){
   else if(k==='q' && R.scene) orbit(-40,0);
   else if(k==='e' && R.scene) orbit(40,0);
   else if(k==='v' && R.scene) nextView();
+  else if(k==='m') toggleMute();
   else if((k==='='||k==='+') && R.scene) zoom(0.85);
   else if(k==='-' && R.scene) zoom(1.18);
   else if(k==='arrowleft' && R.scene){ e.preventDefault(); pan(40,0); }
@@ -260,6 +279,8 @@ export function initSiegeUI(){
   document.querySelector('.cmds').addEventListener('click', e=>{ const b=e.target.closest('button[data-cmd]'); if(b) cmd(b.dataset.cmd); });
   window.addEventListener('keydown', onKey);
   $('#b-pause').addEventListener('click', togglePause);
+  setMuted(getPref(MUTE_KEY) === '1'); showMuted();
+  $('#b-mute').addEventListener('click', toggleMute);
   // the help panel pauses the battle while it is open, unless it was paused already
   $('#b-help-siege').addEventListener('click', ()=>{ if(running && WD && !WD.over && !paused){ helpPaused = true; setPaused(true, false); } });
   $('#help').addEventListener('close', ()=>{ if(helpPaused){ helpPaused = false; if(running && WD && !WD.over) setPaused(false); } });
