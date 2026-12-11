@@ -1,11 +1,12 @@
 // The six-day campaign: gathering, building, and the AI opponent's plans.
 // Pure game state; the UI calls these and then re-renders.
-import { RES, RES_LABEL, SITES, SIDE_BONUS, DIFF, CATALOG, START, AI_PLANS, AI_FILLER, CREWS, DAYS } from '../core/config.js';
+import { RES, RES_LABEL, SITES, SIDE_BONUS, DIFF, CATALOG, START, AI_PLANS, AI_FILLER, CREWS, DAYS, TOWER_SLOTS } from '../core/config.js';
 import { pick } from '../core/util.js';
 import { G, setG } from '../core/state.js';
+import { emptyLayout, towerSlots, WALL_CHOICES } from './world.js';
 
 export function newSide(side){
-  return {side, res:{...START[side].res}, owned:{...START[side].owned}, workers:{forest:1,quarry:1,mine:1,market:1,village:1}, today:{}, wi:0, stuck:0, plan:null, built:[]};
+  return {side, res:{...START[side].res}, owned:{...START[side].owned}, workers:{forest:1,quarry:1,mine:1,market:1,village:1}, today:{}, wi:0, stuck:0, plan:null, built:[], layout:emptyLayout()};
 }
 export function itemOf(side,id){ return CATALOG[side].find(i=>i.id===id); }
 export function costOf(item, owned){ const n=owned[item.id]||0; return Array.isArray(item.cost) ? item.cost[n] : item.cost; }
@@ -100,10 +101,33 @@ export function assignCrew(siteId, d){
 export function buyItem(id){
   const P = G.P, it = itemOf(G.side,id), n = P.owned[it.id]||0; if(n>=it.max) return false;
   const c = costOf(it,P.owned); if(!canAfford(P.res,c)) return false;
-  pay(P.res,c); P.owned[it.id]=n+1; P.today[it.id]=(P.today[it.id]||0)+1; return true;
+  pay(P.res,c); P.owned[it.id]=n+1; P.today[it.id]=(P.today[it.id]||0)+1;
+  if(it.id==='tower') P.layout.towers = towerSlots(P); // the new tower takes the lowest free slot
+  return true;
 }
-/** Undo one of an item built today, with a full refund. */
+/** Undo one of an item built today, with a full refund. The last tower built is the one removed. */
 export function undoItem(id){
   const P = G.P, it = itemOf(G.side,id); if(!P.today[it.id]) return false;
-  P.owned[it.id]--; P.today[it.id]--; pay(P.res, costOf(it,P.owned), 1); return true;
+  P.owned[it.id]--; P.today[it.id]--; pay(P.res, costOf(it,P.owned), 1);
+  if(it.id==='tower') P.layout.towers = towerSlots(P);
+  return true;
+}
+
+// ---- layout choices: free, and open until the siege starts ----
+/** Move the player's tower from one slot to a free slot (indices into TOWER_SLOTS). */
+export function moveTower(from, to){
+  const P = G.P; if(G.side!=='def') return false;
+  const slots = towerSlots(P), i = slots.indexOf(from);
+  if(i<0 || !Number.isInteger(to) || to<0 || to>=TOWER_SLOTS.length || slots.includes(to)) return false;
+  slots[i] = to; P.layout.towers = slots; return true;
+}
+/** Post the defender's spearmen behind a west-wall segment, or at the gate (null). */
+export function setSpearPost(segId){
+  if(G.side!=='def' || !(segId===null || WALL_CHOICES.includes(segId))) return false;
+  G.P.layout.spears = segId; return true;
+}
+/** Choose the west-wall segment the attack falls on, or leave it to the captains (null). */
+export function setTarget(segId){
+  if(G.side!=='att' || !(segId===null || WALL_CHOICES.includes(segId))) return false;
+  G.P.layout.target = segId; return true;
 }

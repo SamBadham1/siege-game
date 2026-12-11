@@ -18,6 +18,26 @@ export function dockPoint(s){ const m=segMid(s), o=outward(s.wall); return {x:m.
 export function alive(t){ return t && (t.kind ? t.hp>0 : !t.dead); }
 export function gateSeg(){ return WD.segs.find(s=>s.gate); }
 
+// ---- layout: where a side's works go (chosen on the planning screen) ----
+/** West-wall segments the spearmen can hold and the attacker can assault (the gate, w2, is separate). */
+export const WALL_CHOICES = ['w0','w1','w3','w4'];
+export function emptyLayout(){ return {towers:[], spears:null, target:null}; }
+/**
+ * The tower slots (indices into TOWER_SLOTS) for a side's towers, in build order.
+ * Valid choices in S.layout.towers come first; any towers without a valid
+ * choice take the lowest free slots, which is the original fixed order.
+ */
+export function towerSlots(S){
+  const n = Math.min(S.owned.tower||0, TOWER_SLOTS.length), out = [];
+  for(const i of (S.layout && S.layout.towers) || []){
+    if(out.length>=n) break;
+    if(Number.isInteger(i) && i>=0 && i<TOWER_SLOTS.length && !out.includes(i)) out.push(i);
+  }
+  for(let i=0; out.length<n; i++) if(!out.includes(i)) out.push(i);
+  return out;
+}
+const wallChoice = (S, key) => { const v = S.layout && S.layout[key]; return WALL_CHOICES.includes(v) ? v : null; };
+
 export function mkUnit(team,type,x,y){
   const s = UNITS[type];
   return {id:UID++, team, type, x, y, hp:s.hp, max:s.hp, cd:rnd()*s.cd, think:rnd()*0.3, mode:'auto',
@@ -34,8 +54,10 @@ export function buildWorld(D, A){
   for(let i=0;i<5;i++){ const gate=i===2, hp=gate?650+300*(D.owned.gate||0):segHp; w.segs.push({kind:'seg', id:'w'+i, wall:'w', lo:wy[i], hi:wy[i+1], gate, hp, max:hp, dock:null}); }
   const xs = [WX, 865, 970, 1075, CLIFF];
   for(const wall of ['n','s']) for(let i=0;i<4;i++) w.segs.push({kind:'seg', id:wall+i, wall, lo:xs[i], hi:xs[i+1], gate:false, hp:segHp, max:segHp, dock:null});
-  w.focus = w.segs[rnd()<0.5?1:3];
-  for(let i=0;i<(D.owned.tower||0);i++){ const s=TOWER_SLOTS[i]; w.towers.push({kind:'tower', x:s.x, y:s.y, hp:TOWER_HP, max:TOWER_HP, cd:rnd()*TOWER_CD}); }
+  // The random roll is always made, so a chosen target leaves later random draws unchanged.
+  const roll = rnd(), target = wallChoice(A,'target');
+  w.focus = target ? w.segs.find(s=>s.id===target) : w.segs[roll<0.5?1:3];
+  for(const i of towerSlots(D)){ const s=TOWER_SLOTS[i]; w.towers.push({kind:'tower', slot:i, x:s.x, y:s.y, hp:TOWER_HP, max:TOWER_HP, cd:rnd()*TOWER_CD}); }
   for(let i=0;i<(D.owned.oil||0);i++) w.oil.push({charges:3, cd:1+i*2.5});
 
   const slots = [];
@@ -43,7 +65,8 @@ export function buildWorld(D, A){
   for(let i=0;i<7;i++){ slots.push({x:WX+40+i*55, y:NY+14}); slots.push({x:WX+40+i*55, y:SY-14}); }
   const add = (team,type,x,y,extra) => { const u=mkUnit(team,type,x,y); Object.assign(u,extra||{}); w.units.push(u); w.stats[team].start++; return u; };
   for(let i=0;i<(D.owned.archer||0);i++){ const s=slots[i%slots.length]; add('def','archer',s.x+(i>=slots.length?6:0),s.y,{slot:{x:s.x,y:s.y}}); }
-  for(let i=0;i<(D.owned.spear||0);i++){ const x=WX+38+Math.floor(i/6)*14, y=GATE_C+((i%6)-2.5)*14; add('def','spear',x,y,{post:{x,y}}); }
+  const spearSeg = wallChoice(D,'spears'), spearY = spearSeg ? segMid(w.segs.find(s=>s.id===spearSeg)).y : GATE_C;
+  for(let i=0;i<(D.owned.spear||0);i++){ const x=WX+38+Math.floor(i/6)*14, y=spearY+((i%6)-2.5)*14; add('def','spear',x,y,{post:{x,y}}); }
   for(let i=0;i<(D.owned.maa||0);i++){ const x=KEEP.x-95-Math.floor(i/6)*15, y=KEEP.y+((i%6)-2.5)*15; add('def','maa',x,y,{post:{x,y}}); }
   for(let i=0;i<(A.owned.inf||0);i++) add('att','inf',255-Math.floor(i/10)*14, 400+((i%10)-4.5)*14);
   for(let i=0;i<(A.owned.archer||0);i++) add('att','archer',300-Math.floor(i/10)*12, 400+((i%10)-4.5)*15);

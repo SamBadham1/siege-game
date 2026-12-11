@@ -121,7 +121,26 @@ function drawWorld(g, w){
   const us = w.units.slice().sort((a,b)=>(UNITS[b.type].engine?1:0)-(UNITS[a.type].engine?1:0) || a.y-b.y);
   for(const u of us) drawUnit(g,u);
 }
-export function paint(cv2, w){
+// Planning-screen markings drawn over the field: tower slots and the chosen assault segment.
+function drawOverlay(g, o){
+  g.save();
+  for(const r of o.rings||[]){
+    g.beginPath(); g.arc(r.x, r.y, r.kind==='sel'?23:17, 0, TAU);
+    if(r.kind==='sel'){ g.setLineDash([]); g.strokeStyle='#f2c14e'; g.lineWidth=4; }
+    else { g.setLineDash([5,4]); g.strokeStyle='rgba(243,234,210,.9)'; g.lineWidth=2.5; g.fillStyle='rgba(243,234,210,.16)'; g.fill(); }
+    g.stroke();
+  }
+  g.setLineDash([]);
+  if(o.target){
+    const s = o.target, x = WX-20;
+    g.strokeStyle='rgba(181,64,47,.9)'; g.lineWidth=9; g.lineCap='round';
+    g.beginPath(); g.moveTo(x, s.lo+8); g.lineTo(x, s.hi-8); g.stroke();
+    const m = (s.lo+s.hi)/2; g.fillStyle='rgba(181,64,47,.95)';
+    g.beginPath(); g.moveTo(x-34, m-12); g.lineTo(x-10, m); g.lineTo(x-34, m+12); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+export function paint(cv2, w, overlay){
   const dpr = Math.min(2, window.devicePixelRatio||1);
   const cw = cv2.clientWidth, ch = cv2.clientHeight;
   if(!cw || !ch) return null;
@@ -132,6 +151,7 @@ export function paint(cv2, w){
   g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);
   g.save(); g.beginPath(); g.rect(0,0,W,H); g.clip();
   drawWorld(g, w);
+  if(overlay) drawOverlay(g, overlay);
   g.restore();
   return {s,ox,oy};
 }

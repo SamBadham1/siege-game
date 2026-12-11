@@ -1,9 +1,9 @@
 // Start screen and the six-day planning screen.
-import { DAYS, CREWS, RES, RES_LABEL, SITES, SIDE_BONUS, DIFF, CATALOG, PLURAL, TIER_NAME } from '../core/config.js';
+import { DAYS, CREWS, RES, RES_LABEL, SITES, SIDE_BONUS, DIFF, CATALOG, PLURAL, TIER_NAME, TOWER_SLOTS, W, H } from '../core/config.js';
 import { $, mulberry32, withSeed } from '../core/util.js';
 import { G, setG } from '../core/state.js';
-import { startCampaign, endDay, siteYield, costOf, canAfford, crewsUsed, assignCrew, buyItem, undoItem } from '../game/campaign.js';
-import { buildWorld } from '../game/world.js';
+import { startCampaign, endDay, siteYield, costOf, canAfford, crewsUsed, assignCrew, buyItem, undoItem, moveTower, setSpearPost, setTarget } from '../game/campaign.js';
+import { buildWorld, towerSlots, WALL_CHOICES } from '../game/world.js';
 import { paint } from '../render2d/map2d.js';
 import { screens, show, setPressed } from './dom.js';
 import { beginSiege } from './siege.js';
@@ -20,7 +20,7 @@ function heroWorld(){
 }
 export function paintHero(){ if(screens.start.hidden) return; if(!heroW) heroW = heroWorld(); paint($('#hero'), heroW); }
 
-export function newCampaign(side, diff){ startCampaign(side, diff); show('plan'); renderPlan(); }
+export function newCampaign(side, diff){ startCampaign(side, diff); selTower = null; show('plan'); renderPlan(); }
 export function toMenu(){ setG(null); show('start'); requestAnimationFrame(paintHero); }
 
 // ---- planning screen ----
@@ -59,6 +59,7 @@ export function renderPlan(){
     return `${n} ${nm.toLowerCase()}`; });
   if(side==='def') f.unshift(TIER_NAME[P.owned.wall||0].toLowerCase());
   $('#forces').innerHTML = `<b>Yours:</b> ${f.join(', ') || 'nothing yet'}.`;
+  renderLayout();
   renderScout();
   $('#log').innerHTML = G.log.slice(0,14).map(l=>`<li>${l}</li>`).join('');
   $('#btn-end').textContent = G.final ? (side==='def'?'Man the walls':'Begin the assault') : (G.day===DAYS ? 'End the last day' : 'End day');
@@ -83,7 +84,56 @@ function previewWorld(){
   const D = G.side==='def' ? P : base.def, A = G.side==='att' ? P : base.att;
   return withSeed(11, ()=>buildWorld(D,A));
 }
-export function paintPreview(){ if(screens.plan.hidden || !G) return; paint($('#preview'), previewWorld()); }
+
+// ---- layout: tower slots on the map, spear post and assault target as buttons ----
+const WALL_NAME = {w0:'North end', w1:'North of gate', w3:'South of gate', w4:'South end'};
+let selTower = null;   // slot index of the tower picked up on the map, or null
+let previewXf = null;  // {s,ox,oy} from the last paint, to turn taps into field coordinates
+function renderLayout(){
+  const P = G.P, el = $('#layout');
+  if(selTower!==null && !(G.side==='def' && towerSlots(P).includes(selTower))) selTower = null;
+  const seg = (attr, cur, first) => `<div class="seg" role="group">${[[null, first], ...WALL_CHOICES.map(id=>[id, WALL_NAME[id]])].map(([id,nm])=>
+    `<button data-${attr}="${id||''}" aria-pressed="${cur===id}">${nm}</button>`).join('')}</div>`;
+  if(G.side==='def'){
+    const n = towerSlots(P).length;
+    const hint = !n ? 'Build towers, then place them on the map.'
+      : selTower===null ? 'Tap a tower on the map, then an empty slot, to move it.' : 'Now tap an empty slot (dashed ring) to move the tower there.';
+    el.innerHTML = `<p class="hint" id="layout-hint">${hint}</p><div class="lbl" id="lbl-post">Spearmen hold</div>${seg('post', P.layout.spears, 'The gate')}`;
+    el.querySelector('.seg').setAttribute('aria-labelledby','lbl-post');
+  } else {
+    el.innerHTML = `<div class="lbl" id="lbl-target">The assault falls on</div>${seg('target', P.layout.target, "Captains' choice")}`;
+    el.querySelector('.seg').setAttribute('aria-labelledby','lbl-target');
+  }
+}
+function previewOverlay(w){
+  const P = G.P;
+  if(G.side==='att'){
+    const t = P.layout.target;
+    return t ? {target:w.segs.find(s=>s.id===t)} : null;
+  }
+  const used = towerSlots(P); if(!used.length) return null;
+  const rings = TOWER_SLOTS.map((s,i)=>!used.includes(i) ? {x:s.x, y:s.y, kind:'free'} : i===selTower ? {x:s.x, y:s.y, kind:'sel'} : null).filter(Boolean);
+  return {rings};
+}
+export function paintPreview(){ if(screens.plan.hidden || !G) return; const w = previewWorld(); previewXf = paint($('#preview'), w, previewOverlay(w)); }
+/** The tower slot under a tap on the preview, or -1. */
+function slotAt(e){
+  if(!previewXf) return -1;
+  const r = $('#preview').getBoundingClientRect();
+  const x = (e.clientX - r.left - previewXf.ox) / previewXf.s, y = (e.clientY - r.top - previewXf.oy) / previewXf.s;
+  if(x<0 || y<0 || x>W || y>H) return -1;
+  let best = -1, bd = 30; // generous radius in field units, so a fingertip finds the slot
+  TOWER_SLOTS.forEach((s,i)=>{ const d = Math.hypot(s.x-x, s.y-y); if(d<bd){ bd=d; best=i; } });
+  return best;
+}
+function onPreviewTap(e){
+  if(!G || G.side!=='def') return;
+  const i = slotAt(e), used = towerSlots(G.P);
+  if(i>=0 && used.includes(i)) selTower = selTower===i ? null : i;
+  else if(i>=0 && selTower!==null) { moveTower(selTower, i); selTower = null; }
+  else selTower = null;
+  renderPlan();
+}
 
 export function initPlanUI(){
   document.querySelectorAll('.side-card').forEach(b=>b.addEventListener('click',()=>{ pickSide=b.dataset.side; setPressed('.side-card','side',pickSide); }));
@@ -96,6 +146,16 @@ export function initPlanUI(){
   $('#catalog').addEventListener('click', e=>{
     const b = e.target.closest('button[data-buy],button[data-sell]'); if(!b || b.disabled) return;
     if(b.dataset.buy ? buyItem(b.dataset.buy) : undoItem(b.dataset.sell)) renderPlan();
+  });
+  $('#preview').addEventListener('click', onPreviewTap);
+  $('#preview').addEventListener('pointermove', e=>{
+    const movable = G && G.side==='def' && towerSlots(G.P).length && slotAt(e)>=0;
+    $('#preview').style.cursor = movable ? 'pointer' : '';
+  });
+  $('#layout').addEventListener('click', e=>{
+    const b = e.target.closest('button[data-post],button[data-target]'); if(!b) return;
+    const ok = 'post' in b.dataset ? setSpearPost(b.dataset.post||null) : setTarget(b.dataset.target||null);
+    if(ok) renderPlan();
   });
   $('#btn-end').addEventListener('click', ()=>{ if(G.final) beginSiege(); else { endDay(); renderPlan(); } });
   $('#btn-quit').addEventListener('click', toMenu);

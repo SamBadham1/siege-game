@@ -3,22 +3,23 @@
 > Read this first. Updated at the end of every build step. Spec: `docs/SPEC.md`.
 
 ## Current state
-The modular Vite/Three.js port is complete and plays exactly like `legacy/siege-3d.html`. `npm test` passes 30/30: 3 battle regression tests plus 27 campaign unit tests (`test/campaign.test.js`). `npm run build` succeeds.
-Not built yet: placement, economy growth, save/resume, balance tooling, in-game help, sound, deploy.
+The modular Vite/Three.js port plays like `legacy/siege-3d.html`, plus Step 3: on the planning map defenders move towers between slots and post spearmen; attackers choose the assault segment. With no choice made, battles are unchanged (fixture still matches).
+`npm test` passes 48/48: 3 battle regression, 27 campaign, 18 layout tests. `npm run build` succeeds.
+Not built yet: economy growth, save/resume, balance tooling, in-game help, sound, deploy.
 The spec's build order is a draft that the owner has not yet confirmed (Q1).
 
-**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `8db3550` (Step 2 is committed on top)
+**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `0478e46` (Step 3 is committed on top)
 
 ## Next step
-Step 3: Placement and approach. Done when: `npm test` passes with the fixture unchanged; unit tests show `buildWorld` uses the chosen tower slots and assault segment and builds today's world when nothing is chosen; in the browser a placed tower stands in its slot in the 3D siege (mouse and touch).
-Blocked by: none (Q1 may reorder steps; Q6 is out of scope for this step).
+Step 4: Economy growth (hire crews, site upgrades, market exchange; AI hires and upgrades). Done when: `npm test` passes with new campaign tests; fixture regenerated on purpose with AI-vs-AI win rates before and after logged; in the browser a crew hired on day 1 shows 6 crews and works that night.
+Blocked by: Q2 (step 4 changes AI-vs-AI results, so the fixture stops matching the legacy game).
 
 ## Steps
 | # | Step | Status | Evidence / notes |
 |---|---|---|---|
 | 1 | Baseline: modular port | done | `npm test` → 3 pass, 0 fail (24.8 s); `npm run build` → built in 31.9 s. 2026-12-10 |
 | 2 | Campaign logic tests | done | `npm test` → 30 pass, 0 fail (24.8 s); 27 tests in `test/campaign.test.js`. 2026-12-12 |
-| 3 | Placement and approach | not started | Fixture must stay unchanged |
+| 3 | Placement and approach | done | `npm test` → 48 pass, 0 fail, fixture unchanged; browser (Edge, mouse + touch) tower stands in chosen slot in 3D. 2026-12-12 |
 | 4 | Economy growth | not started | Needs Q2 (regenerates the fixture) |
 | 5 | Save and resume | not started | |
 | 6 | Balance pass | not started | Needs Q2, Q3. Baseline: attacker wins 42/60 seeds (fixture) |
@@ -36,6 +37,9 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 | 2026-12-10 | Remote `origin` = https://github.com/SamBadham1/siege-game.git, branch `main` | Owner chose GitHub over GitLab | Owner |
 | 2026-12-12 | Add spec steps 3 (placement and approach) and 4 (economy growth) after the campaign tests; old steps 3–7 become 5–9 | Planning is a shopping list with no spatial or investment choices. Campaign tests come first to protect `campaign.js`; balance comes after, since step 4 changes balance | Owner |
 | 2026-12-12 | Per-side wall upgrades left out of step 3 (Q6) | Changes wall costs and balance, unlike the rest of step 3 | Claude, pending owner |
+| 2026-12-12 | Layout is stored as `S.layout = {towers, spears, target}`; `null` means the old default (gate post, random target shown as "Captains' choice") | Keeps worlds and random draws identical when nothing is chosen, so the fixture still matches | Claude |
+| 2026-12-12 | Undoing a tower removes the last one built, wherever it was moved; a new tower takes the lowest free slot | Matches the existing "undo today's last build" rule; simplest to explain | Claude |
+| 2026-12-12 | Browser checks use `playwright-core` with the installed Edge, run from outside the repo; no browser tests are added to the project | Keeps project dependencies unchanged; Chrome DevTools connector was unavailable | Claude |
 
 ## Open questions
 - [ ] Q1: Is the build order right? (owner: project owner)
@@ -46,6 +50,12 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 - [ ] Q6: Upgrade walls per side (west, north, south) instead of all at once? (owner: project owner)
 
 ## Session log (newest first; never edit old entries)
+
+### 2026-12-12 · Claude (Opus 5.5) · Step 3 · done
+- **Changed:** `src/game/world.js` (`WALL_CHOICES`, `emptyLayout`, `towerSlots`; `buildWorld` reads layout, always makes the target roll; towers carry `slot`); `src/game/campaign.js` (`newSide` layout; `buyItem`/`undoItem` keep tower slots; new `moveTower`, `setSpearPost`, `setTarget`); `src/ui/plan.js` (tap tower then empty slot on the field map; spear post / assault buttons under the map); `src/render2d/map2d.js` (optional overlay: slot rings, selected tower, target marker); `index.html`, `src/styles.css`, `README.md` (How to play); new `test/layout.test.js` (18 tests).
+- **Evidence:** `npm test` → `tests 48, pass 48, fail 0` (25.4 s), `simulated sieges match the original game exactly` passes, fixture untouched. `npm run build` → `✓ built in 4.35s`. Browser: Vite dev server + `playwright-core` 1.66 driving Edge headless. Mouse (1366×900): built a tower, clicked slot 0 then slot 5, set spears to `w0`; after 6 days the 3D siege has one tower, `slot 5` at field (975,630), 3D group at (375, 230). Touch (390×844, hasTouch): same with slot 0 → 4, tower at (975,170), 3D (375,−230); spear button `w4` pressed. Attacker on touch: "Captains' choice" pressed at start, tapping "South end" set `w4` and drew the target marker. No console or page errors.
+- **Decisions:** see table (layout shape and defaults; tower undo order; browser check method).
+- **Next:** Step 4 needs Q2 answered first (it regenerates the fixture).
 
 ### 2026-12-12 · Claude (Opus 5.5) · Step 2 · done
 - **Changed:** `test/campaign.test.js` (new, 27 tests: `costOf`, `canAfford`, `buyItem`, `undoItem`, `assignCrew`, `gather`, `endDay`, `startCampaign`); `docs/PROGRESS.md`. No game code changed.

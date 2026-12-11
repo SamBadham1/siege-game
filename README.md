@@ -26,7 +26,8 @@ The build uses relative paths, so `dist/` works from any folder: GitHub Pages, i
 
 1. **Gather.** Send five work crews to the forest, quarry, mine, market and villages each day.
 2. **Build.** Defenders raise walls, towers, a moat and boiling oil, and recruit a garrison. Attackers build rams, siege towers, catapults and trebuchets, and raise an army.
-3. **Siege.** Defenders hold the keep for four minutes. Attackers take the keep and hold it for ten seconds.
+3. **Place.** On the planning map, defenders tap a tower and then an empty slot to move it, and choose where the spearmen stand. Attackers choose which stretch of the west wall the assault falls on. These choices are free and can change until the siege starts.
+4. **Siege.** Defenders hold the keep for four minutes. Attackers take the keep and hold it for ten seconds.
 
 ### Controls
 
