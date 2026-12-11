@@ -10,14 +10,14 @@ Step 6: `npm run balance` reports AI-vs-AI win rates; tuned to 50.0% attacker wi
 Step 7: a "How to play" panel (`<dialog>`) opens from the start (How to play), planning and siege (Help) screens, at the section for that screen; it opens by itself on the first visit only (`harrowmere.helpSeen`); in a siege it pauses the battle.
 Step 8: synthesised Web Audio sound for battle events (stone impacts, rams, breaches, towers falling, the gate, oil) and victory/defeat, panned to where they happen; no audio before the first gesture; Mute button and M key, remembered (`harrowmere.muted`).
 `npm test` passes 95/95: 3 battle regression, 27 campaign, 18 layout, 17 economy, 27 save, 3 sound. `npm run build` succeeds.
-Not built yet: release build and deploy.
+Not built yet: map-based planning (spec steps 9–13, added 2026-12-12), then release build and deploy (now step 14).
 The spec's build order is a draft that the owner has not yet confirmed (Q1).
 
-**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `15f3241` (Step 8 is committed on top)
+**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `5b7ee68` (the spec change is committed on top)
 
 ## Next step
-Step 9: Release build and deploy. Done when: `npm run build` shows a separate three.js vendor chunk; the public URL loads and a full game plays on desktop and on a phone.
-Blocked by: Q4 (which host?). Q7 (difficulty spread) is also open but does not block Step 9.
+Step 9: Map planning screen (no rule changes). Done when: `npm test` passes with the fixture unchanged; in the browser, with mouse and with touch, every work in today's list can be built and undone from the map, and a campaign saved before this step continues.
+Blocked by: the owner reviewing the new steps 9–13 in `docs/SPEC.md`. Q8 (which field works) must be answered before step 11; Q4 (host) before step 14.
 
 ## Steps
 | # | Step | Status | Evidence / notes |
@@ -30,7 +30,12 @@ Blocked by: Q4 (which host?). Q7 (difficulty spread) is also open but does not b
 | 6 | Balance pass | done | `npm run balance` → attacker wins 100/200 = 50.0% (95% range 43–57%), `OK`, exit 0; matchups 24–85%; fixture regenerated; `npm test` → 92 pass. 2026-12-12 |
 | 7 | In-game help | done | Browser (Edge, mouse 1366×900 + touch 390×844): opens by itself on first visit, not after reload; opens from start, planning and siege screens; siege pauses while open; no console errors. `npm test` → 92 pass. 2026-12-12 |
 | 8 | Sound | done | Browser (Edge with the real autoplay rule, mouse 1366×900 + touch 844×390): no AudioContext before the first gesture, then `running`; all 9 sounds render non-silent offline; a 3× siege played impact, bigImpact, ram, oil, collapse, gate and victory; mute → 0 sounds, survives reload, unmute → sounds again; no autoplay warnings. `npm test` → 95 pass, fixture unchanged. 2026-12-12 |
-| 9 | Release build and deploy | not started | Needs Q4 |
+| 9 | Map planning screen | not started | |
+| 10 | Wall sections, moat sides and oil placement | not started | |
+| 11 | Field works and garrison posts | not started | Needs Q8 |
+| 12 | Attacker map planning | not started | Needs Q8 |
+| 13 | AI placement and rebalance | not started | |
+| 14 | Release build and deploy | not started | Needs Q4 (was step 9) |
 
 Status values: `not started` · `in progress` · `partial` · `done` · `blocked`
 
@@ -71,15 +76,24 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 | 2026-12-12 | The AudioContext is created at the first `pointerup` or `keydown` (capture phase), never at load; later gestures resume it if the browser suspended it | Browsers' autoplay rule; `pointerup` counts as a gesture for touch, `pointerdown` does not | Claude |
 | 2026-12-12 | At most 14 sounds at once, and a minimum gap between repeats of one sound (impact 0.07 s, trebuchet 0.12 s, ram 0.09 s, oil 0.5 s); master volume 0.55 through a compressor | Keeps 3× speed from turning into noise or clipping | Claude |
 | 2026-12-12 | Stereo pan follows the event's position on screen (up to 60% to one side); events off screen or behind the camera play at 45% volume | Cheap sense of place without 3D audio | Claude |
+| 2026-12-12 | Redesign planning so works are built at places on the map: keep today's castle outline (no free-form walls), on the 2D map made bigger (not the 3D field), for both sides, before deploying. New spec steps 9–13; deploy becomes step 14 | Owner's four choices. Free-form walls would mean rewriting most of the simulation, both renderers and the AI (the fixed outline is referenced about 200 times) | Owner |
+| 2026-12-12 | Q6: walls are strengthened per section (12 sections plus the gate), in step 10 | Part of the owner's choice "build on today's castle", which included tapping single wall sections | Owner |
+| 2026-12-12 | Step 9 moves the current rules onto the map UI with no rule changes; rule changes follow one area per step (10 defender walls, 11 field works, 12 attacker), and AI placement and balance come last (13) | Keeps each step checkable on its own; a UI step with the fixture unchanged first means later failures point at rules, not the screen | Claude, pending owner review |
 | 2026-12-12 | Mute is a **Mute** button in the siege top bar (pressed = muted) and the M key; stored as `harrowmere.muted` = `"1"`/`"0"`; no sound control outside the siege | Sound only plays in the siege; the button fits the phone top bar in both orientations | Claude |
 
 ## Open questions
+- [ ] Q8: Are the field works right: stakes, ditch and palisade for the defender; engine spots and mantlets for the attacker? (owner: project owner; needed before step 11)
 - [ ] Q7: How far should Easy and Hard move the odds? Now (`npm run balance`, 100 seeds): AI attacking wins 35% Easy / 53% Normal / 99% Hard; AI defending holds 9% / 47% / 68%. (owner: project owner)
 - [ ] Q1: Is the build order right? (owner: project owner)
 - [ ] Q4: Deploy host? (owner: project owner)
-- [ ] Q6: Upgrade walls per side (west, north, south) instead of all at once? (owner: project owner)
 
 ## Session log (newest first; never edit old entries)
+
+### 2026-12-12 · Claude (Opus 5.5) · Spec change · done
+- **Changed:** `docs/SPEC.md` (new section "Map-based planning" with steps 9–13; deploy renumbered 9 → 14; Q6 answered; Q8 added); `docs/PROGRESS.md`. No code changed.
+- **Evidence:** docs only; repo clean and pushed at `5b7ee68` before the change. Owner's answers: scope "Build on today's castle", view "2D map, made bigger", "Both sides", order "Redesign first".
+- **Decisions:** see table (map-based planning; Q6; step split).
+- **Next:** the owner reviews steps 9–13 in `docs/SPEC.md`; then Step 9: map planning screen.
 
 ### 2026-12-12 · Claude (Opus 5.5) · Step 8 · done
 - **Changed:** new `src/audio/sfx.js` (9 synthesised sounds, unlock on first gesture, voice cap and repeat gaps, mute, `measure` for offline checks); `src/game/sim.js` (`hooks.sound` and 5 call sites: impact, ram, breach/gate, tower collapse, oil); `src/ui/siege.js` (pan and volume from the screen position, victory/defeat call, Mute button and M key, remembered); `src/main.js` (`initAudio`, `__siege.sound` debug hook); `index.html` (`#b-mute`, Sound row in the help table, legend); new `test/sound.test.js` (3 tests); `README.md`; `docs/SPEC.md` (Q5 answered).

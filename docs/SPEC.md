@@ -52,7 +52,31 @@ Each step has a check. A step is done only when its check has been run and passe
 8. **Sound.** Effects for battle events (impacts, wall breaches, the gate falling, victory or defeat) plus a mute toggle that is remembered. No audio plays before the first user gesture.
    *Check:* the sounds play in the browser; mute survives a reload; there are no autoplay warnings in the console.
 
-9. **Release build and deploy.** Split three.js into its own chunk (today one 623 kB JS file, 164 kB gzipped), then publish `dist/` to the chosen host (Q4).
+### Map-based planning (steps 9–13)
+
+The six planning days move onto the field map: instead of buying works from a list, players build them at places on the map. The castle keeps its fixed outline (the west wall with the gate, north and south walls, the sea cliff), so the simulation keeps its wall model. Decided by the owner on 2026-12-12: build on today's castle, on the 2D map made bigger, for both sides, before deploying. Rules for every step below:
+- Works with mouse and with touch (R2); on a phone every map target can be hit with a finger (at least 40 px, by zooming the map or by larger hit areas).
+- Game logic stays in `src/game/` (R3), with unit tests for each new rule.
+- A save from before a change still loads (converted, or discarded with the notice if it cannot be).
+- A step that changes the rules regenerates the fixture on purpose and logs the AI-vs-AI win rates before and after (R5). Balance may drift between steps 10 and 12; step 13 brings it back.
+- The help panel and README are updated with each step.
+
+9. **Map planning screen.** The field map becomes the main part of the planning screen, with gathering, the market and recruiting in side panels (or drawers on a phone). Tapping a place on the map shows what can be built or set there, with its cost, and builds it; the existing choices (tower slots, spear post, assault target) move into this. Rules do not change in this step.
+   *Check:* `npm test` passes with the fixture unchanged; in the browser, with mouse and with touch, every work in today's list can be built and undone from the map, and a campaign saved before this step continues.
+
+10. **Wall sections, moat sides and oil placement (defender).** "Upgrade walls" (all walls at once) becomes per section: each of the 12 wall sections can be raised to tier 1 and tier 2 on its own, and the gate is reinforced on the gate section (Q6). The moat is dug per side (west, north, south). Each oil cauldron is placed over the gate or a west-wall section and pours there. Starting costs are set so that doing every section costs about what the old whole-wall upgrade did; they are tuned in step 13.
+   *Check:* `npm test` passes, with tests for per-section hit points, per-side moat slowing, oil pouring at its section, and loading an older save; fixture regenerated and logged; in the browser, a section strengthened on the map is stronger in the siege (its health bar), with mouse and with touch.
+
+11. **Field works and garrison posts (defender).** New works built outside the walls, in a zone between the moat and the attackers' camp: **stakes** (engines cannot pass; troops cross slowly and are hurt), **ditch** (slows everyone like the moat; engines cannot cross), and **palisade** (a short timber wall that blocks the way until it is broken). Attackers steer around works or break through them, and never stay stuck. Each garrison group (archers, spearmen, men-at-arms) can be given a post on the map, extending the spear post from step 3.
+   *Check:* `npm test` passes, with tests for each work's effect and for steering around it; in AI-vs-AI runs with works placed, no unit stays stuck for more than 10 seconds; fixture regenerated and logged; in the browser, works placed on the map stand in the 3D siege and attackers go around or through them, with mouse and with touch.
+
+12. **Attacker map planning.** The besieger places their works in their own zone west of the field: where each siege engine sets up, mantlets placed as cover (troops behind a mantlet take less arrow damage, replacing today's army-wide 10% per mantlet), and the assault target (from step 3). Engines start from their chosen spots.
+   *Check:* `npm test` passes, with tests for engine start positions and for mantlet cover by area; fixture regenerated and logged; in the browser, engines start where they were placed and mantlets stand where they were put, with mouse and with touch.
+
+13. **AI placement and rebalance.** Both AI plans choose placements: sections to strengthen, moat sides, oil, field works and posts for the defender; engine spots and mantlets for the attacker. Then rebalance to the Q3 target.
+   *Check:* `npm run balance` over 200 seeds gives 45–55% attacker wins at Normal with no plan matchup at 0% or 100%; fixture regenerated and logged; `npm test` passes.
+
+14. **Release build and deploy.** Split three.js into its own chunk (today one 623 kB JS file, 164 kB gzipped), then publish `dist/` to the chosen host (Q4).
    *Check:* `npm run build` output shows a separate three.js vendor chunk; the public URL loads and a full game plays on desktop and on a phone.
 
 ## Open questions
@@ -63,4 +87,5 @@ Each step has a check. A step is done only when its check has been run and passe
 - [ ] Q7: How far should Easy and Hard move the odds? `npm run balance` currently shows a Hard AI attacker winning 99% and an Easy AI defender holding 9%. (owner: project owner)
 - [ ] Q4: Which host: GitHub Pages, itch.io, Netlify, other? (owner: project owner)
 - [x] Q5: Sound source: synthesised in Web Audio (no asset files) or recorded samples (need licences)? **Answered 2026-12-12 by the owner: synthesised.** Built in Step 8 (`src/audio/sfx.js`).
-- [ ] Q6: Should walls be upgraded per side (west, north, south) instead of all at once? It was left out of step 3 because it changes wall costs and balance. (owner: project owner)
+- [x] Q6: Should walls be upgraded per side (west, north, south) instead of all at once? **Answered 2026-12-12 by the owner: per section, as part of map-based planning** (step 10).
+- [ ] Q8: Are the field works right: stakes, ditch and palisade for the defender; engine spots and mantlets for the attacker? Add or drop any before steps 11–12. (owner: project owner)
