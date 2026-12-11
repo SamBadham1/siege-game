@@ -9,10 +9,12 @@ import { setG } from './core/state.js';
 import { simulate } from './game/headless.js';
 import { initPlanUI } from './ui/plan.js';
 import { initSiegeUI, beginSiege, demo } from './ui/siege.js';
+import { initHelp } from './ui/help.js';
 import { renderStats, R } from './render3d/index.js';
 
 initPlanUI();
 initSiegeUI();
+initHelp();
 
 // Console helpers for testing: __siege.demo('def'), __siege.simulate(42), __siege.stats()
 window.__siege = {

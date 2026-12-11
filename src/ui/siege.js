@@ -8,9 +8,10 @@ import { R, init3D, startScene, render3D, setView, nextView, orbit, zoom, pan, g
 import { screens, show, setPressed, toast, hideToast } from './dom.js';
 import { newCampaign, toMenu } from './plan.js';
 import { finishCampaign } from './save-ui.js';
+import { helpOpen } from './help.js';
 
 const cv = $('#cv');
-let running=false, paused=false, speed=1, armedAmove=false, lastFrame=0, acc=0, autoPaused=false;
+let running=false, paused=false, speed=1, armedAmove=false, lastFrame=0, acc=0, autoPaused=false, helpPaused=false;
 /** What a one-finger (or left-button) drag does: select troops, turn the view, or pan it. */
 const DRAG_MODES = ['sel','orbit','pan'], DRAG_LABEL = {sel:'Drag: select', orbit:'Drag: turn', pan:'Drag: pan'};
 let dragMode = 'sel';
@@ -28,7 +29,7 @@ export function beginSiege(){
   show('siege');
   $('#hs-side').textContent = G.side==='def' ? 'Defending' : 'Besieging';
   $('#c-siege').hidden = G.side!=='att';
-  paused=false; autoPaused=false; speed=1; setPressed('#speed button','sp','1'); $('#b-pause').textContent='Pause'; armedAmove=false; marks.length=0; updateCmdBtns();
+  paused=false; autoPaused=false; helpPaused=false; speed=1; setPressed('#speed button','sp','1'); $('#b-pause').textContent='Pause'; armedAmove=false; marks.length=0; updateCmdBtns();
   setDragMode('sel', true);
   if(!init3D(cv, {onContextLost, onContextRestored})){ toast('3D graphics could not start in this browser. Try another browser, or turn on hardware acceleration.', 8000); return; }
   $('#loading').hidden = false;
@@ -228,7 +229,7 @@ function onPointerEnd(e){
 }
 
 function onKey(e){
-  if(screens.siege.hidden || !WD || WD.over) return;
+  if(screens.siege.hidden || !WD || WD.over || helpOpen()) return;
   if(e.target.closest && e.target.closest('input,textarea')) return;
   const k = e.key.toLowerCase();
   if(k===' '){ e.preventDefault(); togglePause(); }
@@ -259,6 +260,9 @@ export function initSiegeUI(){
   document.querySelector('.cmds').addEventListener('click', e=>{ const b=e.target.closest('button[data-cmd]'); if(b) cmd(b.dataset.cmd); });
   window.addEventListener('keydown', onKey);
   $('#b-pause').addEventListener('click', togglePause);
+  // the help panel pauses the battle while it is open, unless it was paused already
+  $('#b-help-siege').addEventListener('click', ()=>{ if(running && WD && !WD.over && !paused){ helpPaused = true; setPaused(true, false); } });
+  $('#help').addEventListener('close', ()=>{ if(helpPaused){ helpPaused = false; if(running && WD && !WD.over) setPaused(false); } });
   document.querySelectorAll('#speed button').forEach(b=>b.addEventListener('click',()=>{ speed=+b.dataset.sp; setPressed('#speed button','sp',b.dataset.sp); }));
   $('#b-view').addEventListener('click', ()=>{ if(R.scene) nextView(); });
   $('#b-drag').addEventListener('click', ()=>setDragMode(DRAG_MODES[(DRAG_MODES.indexOf(dragMode)+1)%DRAG_MODES.length]));

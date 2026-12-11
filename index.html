@@ -35,7 +35,7 @@
           <button data-d="hard" aria-pressed="false" id="d-hard">Hard</button>
         </div>
       </div>
-      <div class="row"><button class="btn primary" id="btn-start" style="font-size:18px;padding:.7em 1.6em">Begin day one</button><button class="btn" id="btn-continue" style="font-size:16px;padding:.7em 1.2em" hidden>Continue</button></div>
+      <div class="row"><button class="btn primary" id="btn-start" style="font-size:18px;padding:.7em 1.6em">Begin day one</button><button class="btn" id="btn-continue" style="font-size:16px;padding:.7em 1.2em" hidden>Continue</button><button class="btn" id="b-help-start" data-help="start" style="font-size:16px;padding:.7em 1.2em">How to play</button></div>
     </div>
     <figure class="start-map" style="margin:0">
       <canvas id="hero"></canvas>
@@ -75,6 +75,7 @@
   </div>
   <footer class="plan-foot gutter">
     <span class="note" id="pf-note"></span>
+    <button class="btn" id="b-help-plan" data-help="plan">Help</button>
     <button class="btn" id="btn-quit">Quit</button>
     <button class="btn primary" id="btn-end">End day</button>
   </footer>
@@ -92,6 +93,7 @@
       <span class="stat">Keep</span><div class="meter" title="Keep capture"><i id="hs-cap"></i></div>
     </div>
     <div class="grp">
+      <button class="btn" id="b-help-siege" data-help="siege" title="How to play (pauses the battle)">Help</button>
       <button class="btn" id="b-pause">Pause</button>
       <div class="seg" id="speed" role="group" aria-label="Speed">
         <button data-sp="1" aria-pressed="true" id="sp1">1×</button>
@@ -133,6 +135,55 @@
     <div class="row"><button class="btn" id="btn-again">Play again</button><button class="btn alt" id="btn-menu">Change side</button></div>
   </div>
 </section>
+
+<dialog id="help" aria-labelledby="help-title">
+  <div class="help-card">
+    <header class="help-head">
+      <h2 id="help-title">How to play</h2>
+      <button class="btn" id="help-close" autofocus>Close</button>
+    </header>
+    <div class="help-body" id="help-body">
+      <section id="help-start" aria-labelledby="h-help-goal">
+        <h3 id="h-help-goal">The siege of Harrowmere</h3>
+        <p>An army is marching on the castle. Both sides get six days to prepare, then the siege is fought in real time.</p>
+        <ul>
+          <li><b>Defending,</b> you win by holding the keep for four minutes, or by breaking the attack.</li>
+          <li><b>Besieging,</b> you win by taking the keep and holding it for ten seconds.</li>
+        </ul>
+        <p>Your opponent is the computer. Easy gives you an edge; Hard gives it one.</p>
+      </section>
+      <section id="help-plan" aria-labelledby="h-help-plan">
+        <h3 id="h-help-plan">The six days</h3>
+        <ul>
+          <li><b>Work crews.</b> Send crews to the forest, quarry, mine, market and villages. What they gather comes in overnight. Hire up to three more crews, and upgrade a site for +50%.</li>
+          <li><b>Market.</b> Trade two days' work of one resource for one day's work of another. Men cannot be traded.</li>
+          <li><b>Build and recruit.</b> Building uses what is in your stores now. Anything built today can be undone for a full refund.</li>
+          <li><b>Field map.</b> Defenders tap a tower, then an empty slot, to move it, and choose where the spearmen stand. Besiegers choose which stretch of the west wall to assault. These choices are free until the siege starts.</li>
+          <li><b>Scout report.</b> What your scouts have seen of the enemy's preparations.</li>
+        </ul>
+        <p>Press <b>End day</b> when you are done. The game saves at the start of each day, and <b>Continue</b> on the start screen picks up from that morning.</p>
+      </section>
+      <section id="help-siege" aria-labelledby="h-help-siege">
+        <h3 id="h-help-siege">The siege</h3>
+        <p>Your troops fight on their own. Select some to take command; <b>Auto</b> hands them back. Opening this help pauses the battle.</p>
+        <table class="help-keys">
+          <thead><tr><th scope="col"></th><th scope="col">Mouse and keyboard</th><th scope="col">Touch</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Select</th><td>Click a unit or drag a box; double-click for all of a type</td><td>Tap a unit or drag a box; double-tap for all of a type</td></tr>
+            <tr><th scope="row">Order</th><td>Click the ground, an enemy or a wall</td><td>Tap the ground, an enemy or a wall</td></tr>
+            <tr><th scope="row">Attack-move</th><td>A, then click: fight anything met on the way</td><td>Attack-move, then tap</td></tr>
+            <tr><th scope="row">Hold, auto</th><td>S, D</td><td>Hold, Auto</td></tr>
+            <tr><th scope="row">Turn view</th><td>Right-drag, or Q / E</td><td>Two-finger drag, or <b>Drag: turn</b></td></tr>
+            <tr><th scope="row">Pan view</th><td>Shift + right-drag, middle-drag, or arrow keys</td><td><b>Drag: pan</b></td></tr>
+            <tr><th scope="row">Zoom</th><td>Scroll wheel, or + / &minus;</td><td>Pinch</td></tr>
+            <tr><th scope="row">Camera views</th><td>V</td><td><b>View</b></td></tr>
+            <tr><th scope="row">Pause, speed</th><td>Space, 1 / 2 / 3</td><td>Top bar buttons</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+</dialog>
 
 <div class="toast notice" id="notice" role="status" aria-live="polite"></div>
 <script type="module" src="/src/main.js"></script>

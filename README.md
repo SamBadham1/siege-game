@@ -31,6 +31,8 @@ The build uses relative paths, so `dist/` works from any folder: GitHub Pages, i
 3. **Place.** On the planning map, defenders tap a tower and then an empty slot to move it, and choose where the spearmen stand. Attackers choose which stretch of the west wall the assault falls on. These choices are free and can change until the siege starts.
 4. **Siege.** Defenders hold the keep for four minutes. Attackers take the keep and hold it for ten seconds.
 
+**How to play** on the start screen, and **Help** on the planning and siege screens, open a short guide to all of this. It opens by itself on your first visit only. Opening it during a siege pauses the battle.
+
 The campaign is saved in the browser at the start of each planning day. **Continue** on the start screen picks up from that morning; anything done later that day is not saved. Finishing a siege ends the campaign and clears the save.
 
 ### Controls
@@ -76,8 +78,10 @@ src/
     picking.js        Screen-to-world picking
   ui/
     dom.js            Screen switching and toasts
+    help.js           The "How to play" panel; opens by itself on the first visit only
     plan.js           Start screen and planning screen
-    save-ui.js        When to save, localStorage, the Continue notice
+    save-ui.js        When to save, the Continue notice
+    storage.js        localStorage, with a fallback when the browser blocks it
     siege.js          Siege loop, HUD, commands and input
 scripts/regen-fixture.js  Re-records the battle results (`npm run fixture`)
 scripts/balance.js    Balance report in parallel worker threads (`npm run balance`)

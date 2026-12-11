@@ -7,15 +7,16 @@ The modular Vite/Three.js port, plus Step 3 placement (tower slots, spear post, 
 The battle fixture is now `test/fixtures/sim-results.json` (current rules, regenerated in Step 4 with `npm run fixture`; Q2 answered). AI-vs-AI: attacker wins 30/60 seeds (was 42/60).
 Step 5: the campaign is saved to `localStorage` at the start of each planning day; the start screen offers Continue; broken saves are discarded with a notice.
 Step 6: `npm run balance` reports AI-vs-AI win rates; tuned to 50.0% attacker wins at Normal over 200 seeds (target 45–55%); no plan matchup at 0% or 100%.
+Step 7: a "How to play" panel (`<dialog>`) opens from the start (How to play), planning and siege (Help) screens, at the section for that screen; it opens by itself on the first visit only (`harrowmere.helpSeen`); in a siege it pauses the battle.
 `npm test` passes 92/92: 3 battle regression, 27 campaign, 18 layout, 17 economy, 27 save. `npm run build` succeeds.
-Not built yet: in-game help, sound, deploy.
+Not built yet: sound, deploy.
 The spec's build order is a draft that the owner has not yet confirmed (Q1).
 
-**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `6ebdeeb` (Step 6 is committed on top)
+**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `05a7870` (Step 7 is committed on top)
 
 ## Next step
-Step 7: In-game help. Done when: the panel opens from the start, planning and siege screens with mouse and with touch; after the first visit it no longer opens on its own.
-Blocked by: none. (Q7, difficulty spread, is open but does not block Step 7.)
+Step 8: Sound. Done when: effects play for battle events (impacts, breaches, gate falling, victory or defeat) in the browser; a mute toggle survives a reload; no autoplay warnings in the console.
+Blocked by: Q5 (synthesised or sampled sound?). Q7 (difficulty spread) is also open but does not block Step 8.
 
 ## Steps
 | # | Step | Status | Evidence / notes |
@@ -26,7 +27,7 @@ Blocked by: none. (Q7, difficulty spread, is open but does not block Step 7.)
 | 4 | Economy growth | done | `npm test` → 65 pass, 0 fail; fixture regenerated (att 42/60 → 30/60 seeds); browser (Edge, mouse + touch) hire on day 1 → 6 crews, +20 wood that night. 2026-12-12 |
 | 5 | Save and resume | done | `npm test` → 92 pass, 0 fail (27 save tests); browser (Edge, mouse + touch) reload on day 3 → Continue → same day, stores, crews and forces. 2026-12-12 |
 | 6 | Balance pass | done | `npm run balance` → attacker wins 100/200 = 50.0% (95% range 43–57%), `OK`, exit 0; matchups 24–85%; fixture regenerated; `npm test` → 92 pass. 2026-12-12 |
-| 7 | In-game help | not started | |
+| 7 | In-game help | done | Browser (Edge, mouse 1366×900 + touch 390×844): opens by itself on first visit, not after reload; opens from start, planning and siege screens; siege pauses while open; no console errors. `npm test` → 92 pass. 2026-12-12 |
 | 8 | Sound | not started | Needs Q5 |
 | 9 | Release build and deploy | not started | Needs Q4 |
 
@@ -59,6 +60,10 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 | 2026-12-12 | Defender starting iron 25 → 28 | Plan fixes left the attacker at 59.0%. +1 starting archer gave 42.5% and +5 attacker gold gave 79.5% (both rejected); defender iron 26–30 all gave 47.5–50%, so the middle of that plateau was chosen | Claude |
 | 2026-12-12 | `simulate` takes `opts.diff = {ai, level}` to play one side as a player game's AI opponent (gathering multiplier, Hard head start via new `aiHeadStart`) | Lets the balance report show difficulty; no option = unchanged results | Claude |
 | 2026-12-12 | Browser checks use `playwright-core` with the installed Edge, run from outside the repo; no browser tests are added to the project | Keeps project dependencies unchanged; Chrome DevTools connector was unavailable | Claude |
+| 2026-12-12 | Help is one native `<dialog>` with three sections (goal, the six days, the siege and controls), opened at the section for the current screen | One text to keep up to date; `<dialog>` gives focus handling, Escape and an inert page for free | Claude |
+| 2026-12-12 | "Seen" is remembered (`harrowmere.helpSeen` in localStorage) when the panel is closed, by any means, not when it opens | A reload before reading it shows it again; if the browser blocks storage, it opens on every visit rather than never | Claude |
+| 2026-12-12 | Opening help in a siege pauses the battle and closing it resumes, unless the player had already paused; siege keyboard shortcuts are ignored while it is open | Reading the controls should not cost the battle | Claude |
+| 2026-12-12 | The localStorage fallback moved from `save-ui.js` to a shared `src/ui/storage.js` (`storage`, `getPref`, `setPref`) | Help uses it now and the mute setting (Step 8) will too | Claude |
 
 ## Open questions
 - [ ] Q7: How far should Easy and Hard move the odds? Now (`npm run balance`, 100 seeds): AI attacking wins 35% Easy / 53% Normal / 99% Hard; AI defending holds 9% / 47% / 68%. (owner: project owner)
@@ -68,6 +73,13 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 - [ ] Q6: Upgrade walls per side (west, north, south) instead of all at once? (owner: project owner)
 
 ## Session log (newest first; never edit old entries)
+
+### 2026-12-12 · Claude (Opus 5.5) · Step 7 · done
+- **Changed:** new `src/ui/help.js` (open at a section, backdrop/Escape/Close to close, first-visit auto-open, seen flag on close); new `src/ui/storage.js` (localStorage fallback moved from `save-ui.js`, plus `getPref`/`setPref`); `src/ui/save-ui.js` (uses it, same behaviour); `src/ui/siege.js` (Help pauses and resumes; shortcuts ignored while open); `src/main.js` (`initHelp`); `index.html` (`#help` dialog, buttons `#b-help-start`, `#b-help-plan`, `#b-help-siege`); `src/styles.css`; `README.md`.
+- **Evidence:** start of session `npm test` → 92 pass, 0 fail, matching the log; repo clean at `05a7870`. Browser (Vite on :5199 + `playwright-core` driving Edge headless, fresh profile per run, scratchpad script `check-step7.mjs`), identical results for mouse (1366×900) and touch (390×844, hasTouch): first load → panel open at the top, flag unset; Close → closed, `harrowmere.helpSeen` = `"1"`; two reloads → stays shut; How to play → opens, backdrop click/tap closes; planning Help → opens at "The six days" (Escape closes on desktop), still Day 1 of 6; siege Help → opens at "The siege", Pause button reads Resume, clock frozen for 2.5 s, key `3` ignored (speed stays 1×); Close → Pause, clock runs; already paused + Help + Close → still paused; no console errors or warnings. Screenshots of the siege HUD, planning footer and start screen on phone portrait (390×844) and landscape (844×390) show the Help buttons fit. `npm run build` → `✓ built`. `npm test` → 92 pass, 0 fail.
+- **Decisions:** see table (one dialog; seen on close; pause while open; shared storage module).
+- **Notes:** no unit tests were added: the logic is DOM-only and the spec's check is in the browser. The first browser run's readings straight after closing were early (the dialog's `close` event fires after the click returns); the script now waits 300 ms.
+- **Next:** Step 8: sound, which needs Q5 answered first.
 
 ### 2026-12-12 · Claude (Opus 5.5) · Step 6 · done
 - **Changed:** new `scripts/balance.js` (`npm run balance`: worker threads; Normal rate vs target with 95% range, exit 1 if outside; by plan; 3×3 matchup grid; difficulty table); `src/game/headless.js` (`opts.diff`); `src/game/campaign.js` (`aiHeadStart`, used by `startCampaign`, same behaviour); `src/core/config.js` (`AI_PLANS.def.walls`, `AI_PLANS.att.assault`, defender starting iron 28); `test/fixtures/sim-results.json` regenerated; `package.json`; `README.md`; `docs/SPEC.md` (Q3 answered, Q7 added).

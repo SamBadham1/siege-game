@@ -3,10 +3,7 @@
 import { G } from '../core/state.js';
 import { readSave, writeSave, clearSave } from '../game/save.js';
 import { toast } from './dom.js';
-
-function store(){ try { return window.localStorage; } catch { return null; } } // blocked in some privacy modes
-const NO_STORE = { getItem: () => null, setItem(){ throw new Error('no storage'); }, removeItem(){} };
-const storage = () => store() || NO_STORE;
+import { storage } from './storage.js';
 
 let warned = false;
 /** Save the current campaign (called at the start of every planning day). */
