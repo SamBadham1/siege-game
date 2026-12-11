@@ -4,10 +4,10 @@
 
 ## Current state
 The modular Vite/Three.js port is complete and plays exactly like `legacy/siege-3d.html`: `npm test` passes (3/3) and `npm run build` succeeds.
-Not built yet: campaign unit tests, save/resume, balance tooling, in-game help, sound, deploy.
+Not built yet: campaign unit tests, placement, economy growth, save/resume, balance tooling, in-game help, sound, deploy.
 The spec's build order is a draft that the owner has not yet confirmed (Q1).
 
-**Last updated:** 2026-12-10 by Claude (Opus 5.5) · commit `8f0bb0e` (code baseline; this log is committed on top)
+**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `5819281` (spec change for steps 3–4 is committed on top)
 
 ## Next step
 Step 2: Campaign logic tests. Done when: `npm test` passes, with `test/campaign.test.js` covering `costOf`, `canAfford`, `buyItem`, `undoItem`, `assignCrew`, `gather`, `endDay`.
@@ -18,11 +18,13 @@ Blocked by: none (Q1 may reorder steps).
 |---|---|---|---|
 | 1 | Baseline: modular port | done | `npm test` → 3 pass, 0 fail (24.8 s); `npm run build` → built in 31.9 s. 2026-12-10 |
 | 2 | Campaign logic tests | not started | |
-| 3 | Save and resume | not started | |
-| 4 | Balance pass | not started | Needs Q2, Q3. Baseline: attacker wins 42/60 seeds (fixture) |
-| 5 | In-game help | not started | |
-| 6 | Sound | not started | Needs Q5 |
-| 7 | Release build and deploy | not started | Needs Q4 |
+| 3 | Placement and approach | not started | Fixture must stay unchanged |
+| 4 | Economy growth | not started | Needs Q2 (regenerates the fixture) |
+| 5 | Save and resume | not started | |
+| 6 | Balance pass | not started | Needs Q2, Q3. Baseline: attacker wins 42/60 seeds (fixture) |
+| 7 | In-game help | not started | |
+| 8 | Sound | not started | Needs Q5 |
+| 9 | Release build and deploy | not started | Needs Q4 |
 
 Status values: `not started` · `in progress` · `partial` · `done` · `blocked`
 
@@ -32,15 +34,24 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 | 2026-12-10 | Put the project under git, branch `main`, with a baseline commit of the existing code | The progress log records a commit at every step | Owner |
 | 2026-12-10 | Spec drafted from the code, not from an interview | Owner chose "draft from the code" | Owner |
 | 2026-12-10 | Remote `origin` = https://github.com/SamBadham1/siege-game.git, branch `main` | Owner chose GitHub over GitLab | Owner |
+| 2026-12-12 | Add spec steps 3 (placement and approach) and 4 (economy growth) after the campaign tests; old steps 3–7 become 5–9 | Planning is a shopping list with no spatial or investment choices. Campaign tests come first to protect `campaign.js`; balance comes after, since step 4 changes balance | Owner |
+| 2026-12-12 | Per-side wall upgrades left out of step 3 (Q6) | Changes wall costs and balance, unlike the rest of step 3 | Claude, pending owner |
 
 ## Open questions
 - [ ] Q1: Is the build order right? (owner: project owner)
-- [ ] Q2: Must battles still match the legacy game exactly after balance changes? (owner: project owner)
+- [ ] Q2: Must battles still match the legacy game exactly after the economy (step 4) and balance (step 6) changes? (owner: project owner)
 - [ ] Q3: Balance target win rate, and does difficulty shift it? (owner: project owner)
 - [ ] Q4: Deploy host? (owner: project owner)
 - [ ] Q5: Synthesised or sampled sound? (owner: project owner)
+- [ ] Q6: Upgrade walls per side (west, north, south) instead of all at once? (owner: project owner)
 
 ## Session log (newest first; never edit old entries)
+
+### 2026-12-12 · Claude (Opus 5.5) · Spec change · done
+- **Changed:** `docs/SPEC.md` (new steps 3 and 4, later steps renumbered 5–9, Q2 wording, new Q6); `docs/PROGRESS.md`.
+- **Evidence:** docs only, no code changed; repo clean at `5819281` before the change.
+- **Decisions:** see table (new steps 3–4; per-side walls deferred to Q6).
+- **Next:** Step 2: write `test/campaign.test.js`.
 
 ### 2026-12-10 · Claude (Opus 5.5) · Setup · done
 - **Changed:** added remote `origin` (GitHub), pushed `main`; `docs/PROGRESS.md` decisions table.
