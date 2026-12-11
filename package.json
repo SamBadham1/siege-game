@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test \"test/**/*.test.js\"",
-    "fixture": "node scripts/regen-fixture.js"
+    "fixture": "node scripts/regen-fixture.js",
+    "balance": "node scripts/balance.js"
   },
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.1",

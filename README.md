@@ -20,6 +20,7 @@ npm run dev      # start the dev server, then open the URL it prints
 | `npm run preview` | Serve the `dist/` build locally |
 | `npm test` | Unit tests for the campaign, placement and economy, plus battle regression tests (about 25 seconds) |
 | `npm run fixture` | Re-record the battle results after a deliberate rules or AI change (see Tests) |
+| `npm run balance` | Balance report: AI-vs-AI win rates at Normal (target 45–55% attacker wins), by plan matchup and by difficulty. About 2 minutes; `-- --seeds 400` for more |
 
 The build uses relative paths, so `dist/` works from any folder: GitHub Pages, itch.io, Netlify, or a plain web server.
 
@@ -79,6 +80,7 @@ src/
     save-ui.js        When to save, localStorage, the Continue notice
     siege.js          Siege loop, HUD, commands and input
 scripts/regen-fixture.js  Re-records the battle results (`npm run fixture`)
+scripts/balance.js    Balance report in parallel worker threads (`npm run balance`)
 test/
   campaign.test.js    Planning rules: costs, building, undo, crews, gathering, days
   layout.test.js      Tower slots, spear post and assault target

@@ -59,7 +59,8 @@ Each step has a check. A step is done only when its check has been run and passe
 
 - [ ] Q1: Is this build order right? Add, drop or reorder steps. (owner: project owner)
 - [x] Q2: Must battles still match the legacy game exactly? **Answered 2026-12-12 by the owner: no.** The fixture records the current rules' results and is regenerated on purpose with `npm run fixture` (Steps 4 and 6).
-- [ ] Q3: What is the balance target: for example 45–55% attacker wins in AI-vs-AI at Normal? Should difficulty shift it for the player? (owner: project owner)
+- [x] Q3: What is the balance target? **Answered 2026-12-12 by the owner: 45–55% attacker wins in AI-vs-AI at Normal.** Whether difficulty should shift it is split out as Q7.
+- [ ] Q7: How far should Easy and Hard move the odds? `npm run balance` currently shows a Hard AI attacker winning 99% and an Easy AI defender holding 9%. (owner: project owner)
 - [ ] Q4: Which host: GitHub Pages, itch.io, Netlify, other? (owner: project owner)
 - [ ] Q5: Sound source: synthesised in Web Audio (no asset files) or recorded samples (need licences)? (owner: project owner)
 - [ ] Q6: Should walls be upgraded per side (west, north, south) instead of all at once? It was left out of step 3 because it changes wall costs and balance. (owner: project owner)

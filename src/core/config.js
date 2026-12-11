@@ -54,19 +54,19 @@ export const CATALOG = {
   ],
 };
 export const START = {
-  def:{res:{wood:40,stone:40,iron:25,gold:35,men:10}, owned:{spear:8,archer:8,maa:2}},
+  def:{res:{wood:40,stone:40,iron:28,gold:35,men:10}, owned:{spear:8,archer:8,maa:2}},
   att:{res:{wood:40,stone:10,iron:30,gold:30,men:10}, owned:{inf:13,archer:5}},
 };
 // Each plan: first military wish, then a crew and the upgrade that feeds the plan, a second crew later.
 export const AI_PLANS = {
   def:{
-    walls:   ['wall','crew','dquarry','tower','gate','crew','archer','wall','tower','spear','oil','tower','maa','archer','moat','tower','gate'],
+    walls:   ['wall','crew','dquarry','tower','tower','gate','crew','archer','tower','spear','wall','oil','maa','archer','moat','tower','gate'],
     towers:  ['tower','crew','dquarry','tower','gate','crew','tower','oil','archer','tower','spear','wall','archer','tower','maa','moat','gate'],
     garrison:['archer','crew','shaft','spear','gate','crew','archer','maa','tower','spear','oil','archer','maa','wall','moat','spear','tower'],
   },
   att:{
     bombard: ['catapult','crew','sawmill','inf','treb','crew','catapult','archer','mantlet','ram','inf','catapult','sapper','inf','archer'],
-    assault: ['ram','crew','sawmill','stower','inf','crew','inf','mantlet','stower','archer','inf','ram','sapper','inf','catapult'],
+    assault: ['ram','crew','muster','inf','inf','inf','crew','mantlet','archer','inf','inf','mantlet','inf','stower','inf','catapult'],
     swarm:   ['inf','crew','muster','archer','ram','crew','inf','sapper','inf','mantlet','archer','inf','stower','inf','catapult'],
   },
 };

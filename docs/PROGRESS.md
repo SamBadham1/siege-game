@@ -6,15 +6,16 @@
 The modular Vite/Three.js port, plus Step 3 placement (tower slots, spear post, assault target) and Step 4 economy (hire up to 3 crews, five +50% site upgrades, market exchange; the AI hires and upgrades).
 The battle fixture is now `test/fixtures/sim-results.json` (current rules, regenerated in Step 4 with `npm run fixture`; Q2 answered). AI-vs-AI: attacker wins 30/60 seeds (was 42/60).
 Step 5: the campaign is saved to `localStorage` at the start of each planning day; the start screen offers Continue; broken saves are discarded with a notice.
+Step 6: `npm run balance` reports AI-vs-AI win rates; tuned to 50.0% attacker wins at Normal over 200 seeds (target 45–55%); no plan matchup at 0% or 100%.
 `npm test` passes 92/92: 3 battle regression, 27 campaign, 18 layout, 17 economy, 27 save. `npm run build` succeeds.
-Not built yet: balance tooling, in-game help, sound, deploy.
+Not built yet: in-game help, sound, deploy.
 The spec's build order is a draft that the owner has not yet confirmed (Q1).
 
-**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `5e3e2e2` (Step 5 is committed on top)
+**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `6ebdeeb` (Step 6 is committed on top)
 
 ## Next step
-Step 6: Balance pass. Done when: `npm run balance` over 200 seeds gives a win rate inside the target; fixture regenerated, decision logged. Baseline after Step 4: attacker wins 30/60 seeds; attacker plan `assault` lost 17/17.
-Blocked by: Q3 (the target win rate, and whether difficulty shifts it).
+Step 7: In-game help. Done when: the panel opens from the start, planning and siege screens with mouse and with touch; after the first visit it no longer opens on its own.
+Blocked by: none. (Q7, difficulty spread, is open but does not block Step 7.)
 
 ## Steps
 | # | Step | Status | Evidence / notes |
@@ -24,7 +25,7 @@ Blocked by: Q3 (the target win rate, and whether difficulty shifts it).
 | 3 | Placement and approach | done | `npm test` → 48 pass, 0 fail, fixture unchanged; browser (Edge, mouse + touch) tower stands in chosen slot in 3D. 2026-12-12 |
 | 4 | Economy growth | done | `npm test` → 65 pass, 0 fail; fixture regenerated (att 42/60 → 30/60 seeds); browser (Edge, mouse + touch) hire on day 1 → 6 crews, +20 wood that night. 2026-12-12 |
 | 5 | Save and resume | done | `npm test` → 92 pass, 0 fail (27 save tests); browser (Edge, mouse + touch) reload on day 3 → Continue → same day, stores, crews and forces. 2026-12-12 |
-| 6 | Balance pass | not started | Needs Q3. Baseline after Step 4: attacker wins 30/60 seeds, 5/9 plan grid; attacker plan `assault` lost 17/17 seeded games |
+| 6 | Balance pass | done | `npm run balance` → attacker wins 100/200 = 50.0% (95% range 43–57%), `OK`, exit 0; matchups 24–85%; fixture regenerated; `npm test` → 92 pass. 2026-12-12 |
 | 7 | In-game help | not started | |
 | 8 | Sound | not started | Needs Q5 |
 | 9 | Release build and deploy | not started | Needs Q4 |
@@ -51,16 +52,29 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 | 2026-12-12 | Finishing a siege clears the save, but only if it belongs to the campaign just fought (`G.id`); demo sieges never touch it | Continue should not replay a finished game, and another tab's newer campaign must survive | Claude |
 | 2026-12-12 | Saves are checked field by field and copied; any bad field discards the whole save; unknown fields are dropped; a missing `trades` or `layout` gets an empty one | A partial or tampered save must never crash the game or load odd state | Claude |
 | 2026-12-12 | Messages outside the siege go to a new page-level `#notice`; the siege keeps `#toast` | `#toast` sits inside the siege screen, so the broken-save notice was invisible on the start screen | Claude |
+| 2026-12-12 | Q3: balance target is 45–55% attacker wins, AI vs AI at Normal; the difficulty spread is a separate open question (Q7) | Owner: "45–55% at Normal" | Owner |
+| 2026-12-12 | Balance aims also at no hopeless plan matchup (roughly 20–80% attacker wins per cell), not only the overall rate | At the start the overall 52.5% came from two broken extremes averaging out (assault 0%, walls losing 100% to bombard and swarm) | Claude |
+| 2026-12-12 | Tune the AI's build orders first, player-facing numbers last | Plans only change how the AI plays; costs and stats change the game for the player too | Claude |
+| 2026-12-12 | `AI_PLANS.def.walls`: second tower earlier and the second wall tier later; `AI_PLANS.att.assault`: ram, crew, muster hall, then infantry, mantlets and archers, with the siege tower and catapult last | Walls lost 100% to bombard and swarm (too few towers); assault lost 100% (engines first, too few troops, storm started early) | Claude |
+| 2026-12-12 | Defender starting iron 25 → 28 | Plan fixes left the attacker at 59.0%. +1 starting archer gave 42.5% and +5 attacker gold gave 79.5% (both rejected); defender iron 26–30 all gave 47.5–50%, so the middle of that plateau was chosen | Claude |
+| 2026-12-12 | `simulate` takes `opts.diff = {ai, level}` to play one side as a player game's AI opponent (gathering multiplier, Hard head start via new `aiHeadStart`) | Lets the balance report show difficulty; no option = unchanged results | Claude |
 | 2026-12-12 | Browser checks use `playwright-core` with the installed Edge, run from outside the repo; no browser tests are added to the project | Keeps project dependencies unchanged; Chrome DevTools connector was unavailable | Claude |
 
 ## Open questions
+- [ ] Q7: How far should Easy and Hard move the odds? Now (`npm run balance`, 100 seeds): AI attacking wins 35% Easy / 53% Normal / 99% Hard; AI defending holds 9% / 47% / 68%. (owner: project owner)
 - [ ] Q1: Is the build order right? (owner: project owner)
-- [ ] Q3: Balance target win rate, and does difficulty shift it? (owner: project owner)
 - [ ] Q4: Deploy host? (owner: project owner)
 - [ ] Q5: Synthesised or sampled sound? (owner: project owner)
 - [ ] Q6: Upgrade walls per side (west, north, south) instead of all at once? (owner: project owner)
 
 ## Session log (newest first; never edit old entries)
+
+### 2026-12-12 · Claude (Opus 5.5) · Step 6 · done
+- **Changed:** new `scripts/balance.js` (`npm run balance`: worker threads; Normal rate vs target with 95% range, exit 1 if outside; by plan; 3×3 matchup grid; difficulty table); `src/game/headless.js` (`opts.diff`); `src/game/campaign.js` (`aiHeadStart`, used by `startCampaign`, same behaviour); `src/core/config.js` (`AI_PLANS.def.walls`, `AI_PLANS.att.assault`, defender starting iron 28); `test/fixtures/sim-results.json` regenerated; `package.json`; `README.md`; `docs/SPEC.md` (Q3 answered, Q7 added).
+- **Evidence:** baseline `npm run balance` (Step 4 values) → attacker 105/200 = 52.5% `OK`, but matchups 0% (assault vs every defence) and 100% (walls vs bombard and swarm). After plan changes → 118/200 = 59.0% `OUTSIDE TARGET`, matchups 52–85%. Rejected tries: defender +1 archer → 42.5%; then attacker gold 35 → 79.5%. A scratchpad sweep over the 200-seed measure (in-memory edits, worker threads) found defender iron 26/27/28/29/30 → 49.5/49.5/50.0/47.5/48.0%. Final `npm run balance` → `attacker wins 100/200 = 50.0% (95% range 43–57%) target 45–55% OK`, exit 0, 1203 games in 129 s; by attacker plan bombard 60.6 / assault 44.8 / swarm 43.7%; matchups 23.9–85.1%. `npm run fixture` → before 30/60 seeds, 5/9 grid; after 35/60, 4/9; 50 of 69 changed. `npm test` → `tests 92, pass 92, fail 0` (24.2 s); `npm run build` → `✓ built`.
+- **Decisions:** see table (Q3; no hopeless matchups; plans before numbers; the plan and iron changes; `opts.diff`).
+- **Notes:** AI-vs-AI results move in jumps (whether a build is affordable on a given day), so one resource can swing the rate by 15–35 points; rerun `npm run balance` after any cost or start change. Walls vs assault (85%) is still above the informal 20–80% aim.
+- **Next:** Step 7: in-game help. Q7 (difficulty spread) is open for the owner.
 
 ### 2026-12-12 · Claude (Opus 5.5) · Step 5 · done
 - **Changed:** new `src/game/save.js` (`serialize`, `deserialize` with checks, `writeSave`, `readSave`, `clearSave`; storage passed in); new `src/ui/save-ui.js` (localStorage, campaign id, notices); `src/ui/plan.js` (save on new campaign and End day; Continue button); `src/ui/siege.js` (clear save at siege end); `src/ui/dom.js`, `index.html`, `src/styles.css` (page-level `#notice`, Continue button, start-screen crew text updated for Step 4); `README.md`; new `test/save.test.js` (27 tests).

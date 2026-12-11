@@ -58,12 +58,15 @@ export function aiBuild(S, final){
   }
 }
 
+/** On a hard difficulty the AI opponent starts with 20% more of everything. */
+export function aiHeadStart(S, diff){
+  if(DIFF[diff].ai>1) for(const r of RES) S.res[r] = Math.round(S.res[r]*1.2);
+}
 export function startCampaign(side, diff){
   const enemy = side==='def'?'att':'def';
   setG({side, enemy, diff, day:1, final:false, P:newSide(side), A:newSide(enemy), log:[]});
   G.A.plan = pick(Object.keys(AI_PLANS[enemy]));
-  const m = DIFF[diff].ai;
-  if(m>1) for(const r of RES) G.A.res[r] = Math.round(G.A.res[r]*1.2);
+  aiHeadStart(G.A, diff);
   aiBuild(G.A,false);
   G.log.unshift(side==='def'
     ? 'Day 1. Riders bring word: an army six days west, with engines in its baggage train.'
