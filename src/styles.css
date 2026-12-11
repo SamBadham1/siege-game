@@ -139,6 +139,7 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0
 #selbox{position:absolute;border:1.5px dashed #f6e7a8;background:rgba(246,231,168,.08);pointer-events:none;display:none}
 .toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(30,25,19,.92);border:1px solid var(--line);color:var(--parch);padding:6px 14px;border-radius:3px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .3s;max-width:calc(100% - 32px);text-align:center;z-index:3}
 .toast.on{opacity:1}
+.toast.notice{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:0;right:0;margin-inline:auto;transform:none;width:fit-content;max-width:min(560px,calc(100% - 32px));z-index:50}
 .camctl{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;z-index:2}
 .camctl .btn{background:rgba(30,25,19,.85);min-width:44px;min-height:40px;padding:.4em .7em;font-size:14px}
 .camctl .btn[aria-pressed="true"]{background:var(--parch);color:var(--ink)}

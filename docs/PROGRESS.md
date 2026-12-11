@@ -5,15 +5,16 @@
 ## Current state
 The modular Vite/Three.js port, plus Step 3 placement (tower slots, spear post, assault target) and Step 4 economy (hire up to 3 crews, five +50% site upgrades, market exchange; the AI hires and upgrades).
 The battle fixture is now `test/fixtures/sim-results.json` (current rules, regenerated in Step 4 with `npm run fixture`; Q2 answered). AI-vs-AI: attacker wins 30/60 seeds (was 42/60).
-`npm test` passes 65/65: 3 battle regression, 27 campaign, 18 layout, 17 economy. `npm run build` succeeds.
-Not built yet: economy growth, save/resume, balance tooling, in-game help, sound, deploy.
+Step 5: the campaign is saved to `localStorage` at the start of each planning day; the start screen offers Continue; broken saves are discarded with a notice.
+`npm test` passes 92/92: 3 battle regression, 27 campaign, 18 layout, 17 economy, 27 save. `npm run build` succeeds.
+Not built yet: balance tooling, in-game help, sound, deploy.
 The spec's build order is a draft that the owner has not yet confirmed (Q1).
 
-**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `29409f7` (Step 4 is committed on top)
+**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `5e3e2e2` (Step 5 is committed on top)
 
 ## Next step
-Step 5: Save and resume. Done when: a unit test round-trips a campaign through save and load and gets the same state (including `layout`, `trades` and hired crews); in the browser, reloading on day 3 and pressing Continue resumes day 3 with the same stores.
-Blocked by: none.
+Step 6: Balance pass. Done when: `npm run balance` over 200 seeds gives a win rate inside the target; fixture regenerated, decision logged. Baseline after Step 4: attacker wins 30/60 seeds; attacker plan `assault` lost 17/17.
+Blocked by: Q3 (the target win rate, and whether difficulty shifts it).
 
 ## Steps
 | # | Step | Status | Evidence / notes |
@@ -22,7 +23,7 @@ Blocked by: none.
 | 2 | Campaign logic tests | done | `npm test` → 30 pass, 0 fail (24.8 s); 27 tests in `test/campaign.test.js`. 2026-12-12 |
 | 3 | Placement and approach | done | `npm test` → 48 pass, 0 fail, fixture unchanged; browser (Edge, mouse + touch) tower stands in chosen slot in 3D. 2026-12-12 |
 | 4 | Economy growth | done | `npm test` → 65 pass, 0 fail; fixture regenerated (att 42/60 → 30/60 seeds); browser (Edge, mouse + touch) hire on day 1 → 6 crews, +20 wood that night. 2026-12-12 |
-| 5 | Save and resume | not started | |
+| 5 | Save and resume | done | `npm test` → 92 pass, 0 fail (27 save tests); browser (Edge, mouse + touch) reload on day 3 → Continue → same day, stores, crews and forces. 2026-12-12 |
 | 6 | Balance pass | not started | Needs Q3. Baseline after Step 4: attacker wins 30/60 seeds, 5/9 plan grid; attacker plan `assault` lost 17/17 seeded games |
 | 7 | In-game help | not started | |
 | 8 | Sound | not started | Needs Q5 |
@@ -46,6 +47,10 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 | 2026-12-12 | Undoing a hired crew that is at work takes a crew off the busiest site | Keeps crews at work within the cap without asking | Claude |
 | 2026-12-12 | Scouts, rumours and the "Yours" line ignore Economy items | They report soldiers and works; a rumour of "great timbers" for a sawmill would mislead | Claude |
 | 2026-12-12 | AI plans: first military wish, then `crew` + the plan's upgrade, second `crew` three wishes later; the AI does not trade | Spec step 4; keeps the AI from falling behind a player who invests | Claude |
+| 2026-12-12 | Save only at the start of each planning day (day 1 and after End day); a reload loses that day's later changes | The spec's rule; also means reloading cannot undo a bad day's purchases mid-day | Claude |
+| 2026-12-12 | Finishing a siege clears the save, but only if it belongs to the campaign just fought (`G.id`); demo sieges never touch it | Continue should not replay a finished game, and another tab's newer campaign must survive | Claude |
+| 2026-12-12 | Saves are checked field by field and copied; any bad field discards the whole save; unknown fields are dropped; a missing `trades` or `layout` gets an empty one | A partial or tampered save must never crash the game or load odd state | Claude |
+| 2026-12-12 | Messages outside the siege go to a new page-level `#notice`; the siege keeps `#toast` | `#toast` sits inside the siege screen, so the broken-save notice was invisible on the start screen | Claude |
 | 2026-12-12 | Browser checks use `playwright-core` with the installed Edge, run from outside the repo; no browser tests are added to the project | Keeps project dependencies unchanged; Chrome DevTools connector was unavailable | Claude |
 
 ## Open questions
@@ -56,6 +61,13 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 - [ ] Q6: Upgrade walls per side (west, north, south) instead of all at once? (owner: project owner)
 
 ## Session log (newest first; never edit old entries)
+
+### 2026-12-12 · Claude (Opus 5.5) · Step 5 · done
+- **Changed:** new `src/game/save.js` (`serialize`, `deserialize` with checks, `writeSave`, `readSave`, `clearSave`; storage passed in); new `src/ui/save-ui.js` (localStorage, campaign id, notices); `src/ui/plan.js` (save on new campaign and End day; Continue button); `src/ui/siege.js` (clear save at siege end); `src/ui/dom.js`, `index.html`, `src/styles.css` (page-level `#notice`, Continue button, start-screen crew text updated for Step 4); `README.md`; new `test/save.test.js` (27 tests).
+- **Evidence:** `npm test` → `tests 92, pass 92, fail 0` (23.1 s); `npm run build` → `✓ built`. Browser (Vite + `playwright-core` driving Edge; mouse 1366×900 and touch 390×844): no save → Continue hidden; defender hires a crew (day 1), recruits an archer (day 2); morning of day 3 stores wood 74, stone 64, iron 35, gold 22, men 11, "0 of 6 crews idle", 9 archers; recruit another archer (wood 68, gold 18, men 10); reload → "Continue day 3 of 6, defending (Normal)" → resumed state identical to the morning of day 3; End day → "Day 4 of 6". Broken save text → notice "Your saved campaign could not be loaded, so it was discarded.", save deleted, Continue hidden, Begin starts day 1. Attacker plays to the siege (save present), siege at 3× ends (Defeat) → save cleared, Continue hidden. No console or page errors. First browser run found the notice invisible (inside the hidden siege screen); fixed with `#notice` and rerun.
+- **Correction:** the Step 4 update left "economy growth" in Current state's "Not built yet" list; fixed in Current state now.
+- **Decisions:** see table (save timing; clear at siege end; strict checks; page-level notice).
+- **Next:** Step 6 needs Q3 answered first (target win rate).
 
 ### 2026-12-12 · Claude (Opus 5.5) · Step 4 · done
 - **Changed:** `src/core/config.js` (`ECONOMY` items in both catalogs, `MAX_CREWS`, `UPGRADE_MULT`, `SITE_UPGRADE`, `TRADE_RES`; `AI_PLANS` hire and upgrade); `src/game/campaign.js` (`crewCap`, upgrade-aware `siteYield`, `tradeLot`/`trade`/`undoTrade`, crew trim on undo, no economy on siege day, AI uses crew cap, rumours skip economy); `src/ui/plan.js`, `index.html`, `src/styles.css` (crew count follows hires, "upgraded" tag, Hire button, market exchange in the Gather panel; scout and "Yours" skip economy); fixture renamed to `test/fixtures/sim-results.json` and regenerated; new `test/fixture-runs.js`, `scripts/regen-fixture.js`, `npm run fixture`; `test/sim.test.js` uses the shared runs; new `test/economy.test.js` (17 tests); `README.md`, `AGENTS.md`, `docs/SPEC.md` (Q2 answered).

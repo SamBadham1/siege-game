@@ -10,8 +10,9 @@ export function show(name){
 export function setPressed(sel, attr, val){ document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed', String(b.dataset[attr]===val))); }
 
 let toastTimer = 0;
+/** A short message: over the battlefield during a siege, otherwise at the top of the page. */
 export function toast(msg, ms=2600){
-  const el = $('#toast'); el.textContent = msg; el.classList.add('on');
+  const el = screens.siege.hidden ? $('#notice') : $('#toast'); el.textContent = msg; el.classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove('on'), ms);
 }
-export function hideToast(){ clearTimeout(toastTimer); $('#toast').classList.remove('on'); }
+export function hideToast(){ clearTimeout(toastTimer); for(const id of ['#toast','#notice']) $(id).classList.remove('on'); }

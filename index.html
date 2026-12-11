@@ -19,7 +19,7 @@
       <h1>Siege of Harrowmere</h1>
       <p class="lede">An army is marching on the castle of Harrowmere. You have six days to gather timber, stone and iron, and to raise walls or build siege engines. Then the siege is fought in real time on a 3D battlefield, under your command.</p>
       <ol class="steps">
-        <li><span><b>Gather.</b> Send five work crews to the forest, quarry, mine, market and villages.</span></li>
+        <li><span><b>Gather.</b> Send work crews to the forest, quarry, mine, market and villages. Hire more, and upgrade the sites.</span></li>
         <li><span><b>Build.</b> Raise towers, walls and a moat, or build rams, siege towers and trebuchets.</span></li>
         <li><span><b>Siege.</b> Command your troops in 3D until the keep falls, the attack breaks, or four minutes run out.</span></li>
       </ol>
@@ -35,7 +35,7 @@
           <button data-d="hard" aria-pressed="false" id="d-hard">Hard</button>
         </div>
       </div>
-      <div class="row"><button class="btn primary" id="btn-start" style="font-size:18px;padding:.7em 1.6em">Begin day one</button></div>
+      <div class="row"><button class="btn primary" id="btn-start" style="font-size:18px;padding:.7em 1.6em">Begin day one</button><button class="btn" id="btn-continue" style="font-size:16px;padding:.7em 1.2em" hidden>Continue</button></div>
     </div>
     <figure class="start-map" style="margin:0">
       <canvas id="hero"></canvas>
@@ -134,6 +134,7 @@
   </div>
 </section>
 
+<div class="toast notice" id="notice" role="status" aria-live="polite"></div>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

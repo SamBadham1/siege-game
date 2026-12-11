@@ -7,6 +7,7 @@ import { buildWorld, towerSlots, WALL_CHOICES } from '../game/world.js';
 import { paint } from '../render2d/map2d.js';
 import { screens, show, setPressed } from './dom.js';
 import { beginSiege } from './siege.js';
+import { saveCampaign, loadCampaign } from './save-ui.js';
 
 // ---- start screen ----
 let pickSide = 'def', pickDiff = 'normal';
@@ -20,8 +21,21 @@ function heroWorld(){
 }
 export function paintHero(){ if(screens.start.hidden) return; if(!heroW) heroW = heroWorld(); paint($('#hero'), heroW); }
 
-export function newCampaign(side, diff){ startCampaign(side, diff); selTower = null; show('plan'); renderPlan(); }
-export function toMenu(){ setG(null); show('start'); requestAnimationFrame(paintHero); }
+export function newCampaign(side, diff){ startCampaign(side, diff); saveCampaign(); selTower = null; show('plan'); renderPlan(); }
+export function toMenu(){ setG(null); show('start'); refreshContinue(); requestAnimationFrame(paintHero); }
+
+// ---- continue a saved campaign ----
+/** Show the Continue button if there is a save that loads (a broken one is discarded with a toast). */
+function refreshContinue(){
+  const g = loadCampaign(), b = $('#btn-continue');
+  b.hidden = !g;
+  if(g) b.textContent = `Continue ${g.final ? 'on the siege day' : `day ${g.day} of ${DAYS}`}, ${g.side==='def'?'defending':'besieging'} (${DIFF[g.diff].label})`;
+}
+function continueCampaign(){
+  const g = loadCampaign();
+  if(!g){ refreshContinue(); return; }
+  setG(g); selTower = null; show('plan'); renderPlan();
+}
 
 // ---- planning screen ----
 function costHtml(c, res){
@@ -156,6 +170,8 @@ export function initPlanUI(){
   document.querySelectorAll('.side-card').forEach(b=>b.addEventListener('click',()=>{ pickSide=b.dataset.side; setPressed('.side-card','side',pickSide); }));
   document.querySelectorAll('#diff button').forEach(b=>b.addEventListener('click',()=>{ pickDiff=b.dataset.d; setPressed('#diff button','d',pickDiff); }));
   $('#btn-start').addEventListener('click', ()=>newCampaign(pickSide, pickDiff));
+  $('#btn-continue').addEventListener('click', continueCampaign);
+  refreshContinue();
   $('#sites').addEventListener('click', e=>{
     const b = e.target.closest('button[data-w]'); if(!b || b.disabled) return;
     if(assignCrew(b.dataset.w, +b.dataset.dw)) renderPlan();
@@ -183,7 +199,7 @@ export function initPlanUI(){
     const ok = 'post' in b.dataset ? setSpearPost(b.dataset.post||null) : setTarget(b.dataset.target||null);
     if(ok) renderPlan();
   });
-  $('#btn-end').addEventListener('click', ()=>{ if(G.final) beginSiege(); else { endDay(); renderPlan(); } });
+  $('#btn-end').addEventListener('click', ()=>{ if(G.final) beginSiege(); else { endDay(); saveCampaign(); renderPlan(); } });
   $('#btn-quit').addEventListener('click', toMenu);
   window.addEventListener('resize', ()=>{ paintHero(); paintPreview(); });
   requestAnimationFrame(paintHero);

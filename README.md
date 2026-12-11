@@ -30,6 +30,8 @@ The build uses relative paths, so `dist/` works from any folder: GitHub Pages, i
 3. **Place.** On the planning map, defenders tap a tower and then an empty slot to move it, and choose where the spearmen stand. Attackers choose which stretch of the west wall the assault falls on. These choices are free and can change until the siege starts.
 4. **Siege.** Defenders hold the keep for four minutes. Attackers take the keep and hold it for ten seconds.
 
+The campaign is saved in the browser at the start of each planning day. **Continue** on the start screen picks up from that morning; anything done later that day is not saved. Finishing a siege ends the campaign and clears the save.
+
 ### Controls
 
 | | Mouse and keyboard | Touch |
@@ -61,6 +63,7 @@ src/
     world.js          Field geometry and building the siege world
     sim.js            Battle simulation: unit AI, movement, combat, win conditions
     headless.js       Run a whole AI-vs-AI game without rendering
+    save.js           Save format: write, read and check a saved campaign
   render2d/map2d.js   Top-down map for the start and planning screens
   render3d/           The 3D battlefield
     index.js          Renderer setup, render step, adaptive quality, context loss
@@ -73,12 +76,14 @@ src/
   ui/
     dom.js            Screen switching and toasts
     plan.js           Start screen and planning screen
+    save-ui.js        When to save, localStorage, the Continue notice
     siege.js          Siege loop, HUD, commands and input
 scripts/regen-fixture.js  Re-records the battle results (`npm run fixture`)
 test/
   campaign.test.js    Planning rules: costs, building, undo, crews, gathering, days
   layout.test.js      Tower slots, spear post and assault target
   economy.test.js     Hiring crews, site upgrades, market exchange, AI use of them
+  save.test.js        Saving and loading; broken saves are discarded
   sim.test.js         Battles still give the recorded results
   fixture-runs.js     The 69 seeded games behind fixtures/sim-results.json
 legacy/siege-3d.html  The original single-file version, kept for reference
@@ -88,7 +93,7 @@ The simulation runs at a fixed 30 steps a second and is separate from rendering.
 
 ## Tests
 
-`npm test` plays 69 AI-vs-AI campaigns and sieges from fixed seeds and compares every result (winner, how they won, time, losses, breaches) against `test/fixtures/sim-results.json`. Up to Step 3 those were the original single-file game's results; since Step 4 (economy) they are the current rules' results. If you change the rules or the AI on purpose, run `npm run fixture` and log the decision with the before and after win rates it prints; if you didn't mean to change them, a failing test tells you something moved. The unit tests run in well under a second on their own: `node --test test/campaign.test.js test/layout.test.js test/economy.test.js`.
+`npm test` plays 69 AI-vs-AI campaigns and sieges from fixed seeds and compares every result (winner, how they won, time, losses, breaches) against `test/fixtures/sim-results.json`. Up to Step 3 those were the original single-file game's results; since Step 4 (economy) they are the current rules' results. If you change the rules or the AI on purpose, run `npm run fixture` and log the decision with the before and after win rates it prints; if you didn't mean to change them, a failing test tells you something moved. The unit tests run in well under a second on their own: `node --test test/campaign.test.js test/layout.test.js test/economy.test.js test/save.test.js`.
 
 ## Debugging
 

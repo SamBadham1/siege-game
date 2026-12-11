@@ -7,6 +7,7 @@ import { step, setHold, canHitUnits, hooks } from '../game/sim.js';
 import { R, init3D, startScene, render3D, setView, nextView, orbit, zoom, pan, groundAt, toScreen, unitAtScreen, structAtScreen } from '../render3d/index.js';
 import { screens, show, setPressed, toast, hideToast } from './dom.js';
 import { newCampaign, toMenu } from './plan.js';
+import { finishCampaign } from './save-ui.js';
 
 const cv = $('#cv');
 let running=false, paused=false, speed=1, armedAmove=false, lastFrame=0, acc=0, autoPaused=false;
@@ -83,6 +84,7 @@ function updateHud(){
   }
 }
 function showEnd(winner, reason){
+  finishCampaign(); // the campaign is over, so there is nothing left to continue
   const won = winner===G.side;
   setTimeout(()=>{
     running = false;
