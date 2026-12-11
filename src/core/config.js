@@ -14,6 +14,21 @@ export const SITES = [
 export const SIDE_BONUS = {def:{quarry:1.5}, att:{forest:1.5, village:1.5}};
 export const DIFF = {easy:{ai:0.75,label:'Easy'}, normal:{ai:1,label:'Normal'}, hard:{ai:1.3,label:'Hard'}};
 
+// Economy (Step 4): hire more crews and upgrade sites. Starting values; the balance pass tunes them.
+export const MAX_CREWS = 8, UPGRADE_MULT = 1.5;
+const ECONOMY = [
+  {id:'crew',    grp:'Economy', name:'Hire a crew', desc:'One more work crew, up to eight. A crew hired today can work tonight.', cost:[{gold:25,men:2},{gold:40,men:3},{gold:60,men:4}], max:MAX_CREWS-CREWS, eco:true},
+  {id:'sawmill', grp:'Economy', name:'Sawmill',      desc:'+50% wood from every forest crew.',  cost:{stone:15,iron:10}, max:1, eco:true, site:'forest'},
+  {id:'dquarry', grp:'Economy', name:'Deep quarry',  desc:'+50% stone from every quarry crew.', cost:{wood:25,iron:10},  max:1, eco:true, site:'quarry'},
+  {id:'shaft',   grp:'Economy', name:'Mine shaft',   desc:'+50% iron from every mine crew.',    cost:{wood:30,stone:15}, max:1, eco:true, site:'mine'},
+  {id:'tpost',   grp:'Economy', name:'Trading post', desc:'+50% gold from every market crew.',  cost:{wood:20,stone:20}, max:1, eco:true, site:'market'},
+  {id:'muster',  grp:'Economy', name:'Muster hall',  desc:'+50% men from every village crew.',  cost:{wood:20,gold:20},  max:1, eco:true, site:'village'},
+];
+/** Site id -> the upgrade item that raises its yield. */
+export const SITE_UPGRADE = Object.fromEntries(ECONOMY.filter(i=>i.site).map(i=>[i.site, i.id]));
+/** Resources the market exchange deals in (men cannot be traded). */
+export const TRADE_RES = ['wood','stone','iron','gold'];
+
 export const CATALOG = {
   def: [
     {id:'wall',  grp:'Works', name:'Upgrade walls', desc:'Timber palisade, then stone curtain, then reinforced curtain. Each tier roughly doubles wall strength.', cost:[{stone:60,wood:20},{stone:90,iron:25}], max:2},
@@ -24,6 +39,7 @@ export const CATALOG = {
     {id:'archer',grp:'Garrison', name:'Archer', desc:'Shoots from the wall walk with extra range and half damage taken from arrows.', cost:{men:1,wood:6,gold:4}, max:40, unit:true},
     {id:'spear', grp:'Garrison', name:'Spearman', desc:'Holds breaches. Triple damage against siege engines.', cost:{men:1,wood:4,iron:4}, max:40, unit:true},
     {id:'maa',   grp:'Garrison', name:'Man-at-arms', desc:'Armoured veteran. Slow but very hard to kill.', cost:{men:1,iron:10,gold:8}, max:40, unit:true},
+    ...ECONOMY,
   ],
   att: [
     {id:'ram',     grp:'Siege engines', name:'Battering ram', desc:'Roofed ram for the gate. Arrows barely scratch it.', cost:{wood:50,iron:10}, max:3},
@@ -34,22 +50,24 @@ export const CATALOG = {
     {id:'inf',     grp:'Army', name:'Infantry', desc:'Sword and shield. The bulk of any assault.', cost:{men:1,iron:6,gold:2}, max:60, unit:true},
     {id:'archer',  grp:'Army', name:'Archer', desc:'Picks defenders off the walls.', cost:{men:1,wood:6,gold:4}, max:40, unit:true},
     {id:'sapper',  grp:'Army', name:'Sapper', desc:'Digs under walls. A poor fighter, but tears stone apart.', cost:{men:1,iron:4,gold:6}, max:20, unit:true},
+    ...ECONOMY,
   ],
 };
 export const START = {
   def:{res:{wood:40,stone:40,iron:25,gold:35,men:10}, owned:{spear:8,archer:8,maa:2}},
   att:{res:{wood:40,stone:10,iron:30,gold:30,men:10}, owned:{inf:13,archer:5}},
 };
+// Each plan: first military wish, then a crew and the upgrade that feeds the plan, a second crew later.
 export const AI_PLANS = {
   def:{
-    walls:   ['wall','tower','gate','archer','wall','tower','spear','oil','tower','maa','archer','moat','tower','gate'],
-    towers:  ['tower','tower','gate','tower','oil','archer','tower','spear','wall','archer','tower','maa','moat','gate'],
-    garrison:['archer','spear','gate','archer','maa','tower','spear','oil','archer','maa','wall','moat','spear','tower'],
+    walls:   ['wall','crew','dquarry','tower','gate','crew','archer','wall','tower','spear','oil','tower','maa','archer','moat','tower','gate'],
+    towers:  ['tower','crew','dquarry','tower','gate','crew','tower','oil','archer','tower','spear','wall','archer','tower','maa','moat','gate'],
+    garrison:['archer','crew','shaft','spear','gate','crew','archer','maa','tower','spear','oil','archer','maa','wall','moat','spear','tower'],
   },
   att:{
-    bombard: ['catapult','inf','treb','catapult','archer','mantlet','ram','inf','catapult','sapper','inf','archer'],
-    assault: ['ram','stower','inf','inf','mantlet','stower','archer','inf','ram','sapper','inf','catapult'],
-    swarm:   ['inf','archer','ram','inf','sapper','inf','mantlet','archer','inf','stower','inf','catapult'],
+    bombard: ['catapult','crew','sawmill','inf','treb','crew','catapult','archer','mantlet','ram','inf','catapult','sapper','inf','archer'],
+    assault: ['ram','crew','sawmill','stower','inf','crew','inf','mantlet','stower','archer','inf','ram','sapper','inf','catapult'],
+    swarm:   ['inf','crew','muster','archer','ram','crew','inf','sapper','inf','mantlet','archer','inf','stower','inf','catapult'],
   },
 };
 export const AI_FILLER = {def:['archer','spear','maa','archer','spear'], att:['inf','archer','inf','sapper','inf']};

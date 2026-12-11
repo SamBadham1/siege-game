@@ -1,8 +1,8 @@
 // Start screen and the six-day planning screen.
-import { DAYS, CREWS, RES, RES_LABEL, SITES, SIDE_BONUS, DIFF, CATALOG, PLURAL, TIER_NAME, TOWER_SLOTS, W, H } from '../core/config.js';
+import { DAYS, RES, RES_LABEL, SITES, SIDE_BONUS, DIFF, CATALOG, PLURAL, TIER_NAME, TOWER_SLOTS, W, H, SITE_UPGRADE, TRADE_RES } from '../core/config.js';
 import { $, mulberry32, withSeed } from '../core/util.js';
 import { G, setG } from '../core/state.js';
-import { startCampaign, endDay, siteYield, costOf, canAfford, crewsUsed, assignCrew, buyItem, undoItem, moveTower, setSpearPost, setTarget } from '../game/campaign.js';
+import { startCampaign, endDay, siteYield, costOf, canAfford, crewsUsed, crewCap, assignCrew, buyItem, undoItem, moveTower, setSpearPost, setTarget, tradeLot, trade, undoTrade } from '../game/campaign.js';
 import { buildWorld, towerSlots, WALL_CHOICES } from '../game/world.js';
 import { paint } from '../render2d/map2d.js';
 import { screens, show, setPressed } from './dom.js';
@@ -35,35 +35,36 @@ export function renderPlan(){
   $('#ph-day').textContent = G.final ? 'The day of the siege' : `Day ${G.day} of ${DAYS}`;
   $('#ph-march').textContent = G.final ? (side==='def' ? 'The enemy is at the gates. Spend what is left, then man the walls.' : 'The walls are in sight. Spend what is left, then begin the assault.')
     : (side==='def' ? `The enemy host is ${daysLeft} day${daysLeft>1?'s':''}' march away.` : `${daysLeft} day${daysLeft>1?'s':''}' march to Harrowmere.`);
-  const inc = {}; if(!G.final) for(const s of SITES){ const n=(P.workers[s.id]||0)*siteYield(side,s); if(n) inc[s.res]=(inc[s.res]||0)+n; }
+  const inc = {}; if(!G.final) for(const s of SITES){ const n=(P.workers[s.id]||0)*siteYield(side,s,1,P.owned); if(n) inc[s.res]=(inc[s.res]||0)+n; }
   $('#stock').innerHTML = RES.map(r=>`<div class="chip"><span class="k"><span class="dot d-${r}"></span>${RES_LABEL[r]}</span><span class="v">${P.res[r]}</span><span class="inc">${inc[r]?'+'+inc[r]+' tonight':'&nbsp;'}</span></div>`).join('');
-  const used = crewsUsed(P);
+  const used = crewsUsed(P), cap = crewCap(P);
   $('#gather-hint').textContent = G.final ? 'No time left to gather. Whatever is in your stores is all you have.' : 'Each crew works one site for the day. Yields arrive when you end the day.';
-  $('#crews').innerHTML = G.final ? '' : `${Array.from({length:CREWS},(_,i)=>`<i class="${i<used?'on':''}"></i>`).join('')}<span>&nbsp;${CREWS-used} of ${CREWS} crews idle</span>`;
+  $('#crews').innerHTML = G.final ? '' : `${Array.from({length:cap},(_,i)=>`<i class="${i<used?'on':''}"></i>`).join('')}<span>&nbsp;${cap-used} of ${cap} crews idle</span>`;
   $('#sites').innerHTML = SITES.map(s=>{
-    const n = P.workers[s.id]||0, y = siteYield(side,s), bonus = (SIDE_BONUS[side][s.id]||1)>1;
-    return `<div class="site"><div><div class="nm"><span class="dot d-${s.res}"></span>${s.name}${bonus?' <span class="bonus">+50%</span>':''}</div><div class="sub">${s.note} · ${y} ${RES_LABEL[s.res].toLowerCase()} per crew</div></div>
-      <div class="stepper"><button data-w="${s.id}" data-dw="-1" ${G.final||n<=0?'disabled':''} aria-label="Remove a crew from ${s.name}">−</button><span class="n">${n}</span><button data-w="${s.id}" data-dw="1" ${G.final||used>=CREWS?'disabled':''} aria-label="Add a crew to ${s.name}">+</button></div></div>`;
+    const n = P.workers[s.id]||0, y = siteYield(side,s,1,P.owned), bonus = (SIDE_BONUS[side][s.id]||1)>1, up = !!P.owned[SITE_UPGRADE[s.id]];
+    return `<div class="site"><div><div class="nm"><span class="dot d-${s.res}"></span>${s.name}${bonus?' <span class="bonus">+50%</span>':''}${up?' <span class="bonus">upgraded</span>':''}</div><div class="sub">${s.note} · ${y} ${RES_LABEL[s.res].toLowerCase()} per crew</div></div>
+      <div class="stepper"><button data-w="${s.id}" data-dw="-1" ${G.final||n<=0?'disabled':''} aria-label="Remove a crew from ${s.name}">−</button><span class="n">${n}</span><button data-w="${s.id}" data-dw="1" ${G.final||used>=cap?'disabled':''} aria-label="Add a crew to ${s.name}">+</button></div></div>`;
   }).join('');
   const groups = {};
   for(const it of CATALOG[side]) (groups[it.grp] = groups[it.grp]||[]).push(it);
   $('#catalog').innerHTML = Object.entries(groups).map(([gname,items])=>`<div class="cat-group"><div class="cat-label">${gname}</div>${items.map(it=>{
-    const n = P.owned[it.id]||0, c = n<it.max ? costOf(it,P.owned) : null, ok = c && canAfford(P.res,c), today = P.today[it.id]||0;
+    const n = P.owned[it.id]||0, c = n<it.max ? costOf(it,P.owned) : null, ok = c && canAfford(P.res,c) && !(it.eco && G.final), today = P.today[it.id]||0;
     const nm = it.id==='wall' ? `Walls: ${TIER_NAME[n]}` : it.name;
-    const own = it.id==='wall' ? `tier ${n+1} of 3` : (it.unit ? `${n} in service` : `${n} of ${it.max}`);
+    const own = it.id==='wall' ? `tier ${n+1} of 3` : it.id==='crew' ? `${n} of ${it.max} hired` : (it.unit ? `${n} in service` : `${n} of ${it.max}`);
     return `<div class="item"><div><div class="nm">${nm}<span class="own">${own}</span></div><div class="ds">${it.desc}</div><div class="cost">${costHtml(c,P.res)}</div></div>
-      <div class="it-act"><button class="btn sm" data-sell="${it.id}" ${today?'':'disabled'} aria-label="Undo one ${it.name}">Undo</button><button class="btn" data-buy="${it.id}" ${ok?'':'disabled'}>${it.unit?'Recruit':(it.id==='wall'?'Upgrade':'Build')}</button></div></div>`;
+      <div class="it-act"><button class="btn sm" data-sell="${it.id}" ${today?'':'disabled'} aria-label="Undo one ${it.name}">Undo</button><button class="btn" data-buy="${it.id}" ${ok?'':'disabled'}>${it.unit?'Recruit':it.id==='crew'?'Hire':(it.id==='wall'?'Upgrade':'Build')}</button></div></div>`;
   }).join('')}</div>`).join('');
-  const f = CATALOG[side].filter(it=>P.owned[it.id] && it.id!=='wall').map(it=>{
+  const f = CATALOG[side].filter(it=>P.owned[it.id] && it.id!=='wall' && !it.eco).map(it=>{
     const n = P.owned[it.id], nm = n>1 && PLURAL[it.id] ? PLURAL[it.id] : (it.id==='mantlet' ? (n>1?'mantlets':'mantlet') : it.name);
     return `${n} ${nm.toLowerCase()}`; });
   if(side==='def') f.unshift(TIER_NAME[P.owned.wall||0].toLowerCase());
   $('#forces').innerHTML = `<b>Yours:</b> ${f.join(', ') || 'nothing yet'}.`;
+  renderMarket();
   renderLayout();
   renderScout();
   $('#log').innerHTML = G.log.slice(0,14).map(l=>`<li>${l}</li>`).join('');
   $('#btn-end').textContent = G.final ? (side==='def'?'Man the walls':'Begin the assault') : (G.day===DAYS ? 'End the last day' : 'End day');
-  $('#pf-note').textContent = G.final ? 'The siege plays out in real time in 3D. Your troops fight on their own, and you can take command whenever you like.' : (used<CREWS ? `${CREWS-used} crew${CREWS-used>1?'s are':' is'} idle.` : '');
+  $('#pf-note').textContent = G.final ? 'The siege plays out in real time in 3D. Your troops fight on their own, and you can take command whenever you like.' : (used<cap ? `${cap-used} crew${cap-used>1?'s are':' is'} idle.` : '');
   requestAnimationFrame(paintPreview);
 }
 function scoutValue(id, n){
@@ -74,7 +75,7 @@ function scoutValue(id, n){
 }
 function renderScout(){
   const A = G.A, en = G.enemy;
-  const rows = CATALOG[en].filter(it=>it.id!=='wall').map(it=>`<div><span>${PLURAL[it.id]||it.name}</span><b>${scoutValue(it.id, A.owned[it.id]||0)}</b></div>`);
+  const rows = CATALOG[en].filter(it=>it.id!=='wall' && !it.eco).map(it=>`<div><span>${PLURAL[it.id]||it.name}</span><b>${scoutValue(it.id, A.owned[it.id]||0)}</b></div>`);
   if(en==='def') rows.unshift(`<div><span>Walls</span><b>${G.diff==='hard'?'unclear':TIER_NAME[A.owned.wall||0].split(' ')[0].toLowerCase()}</b></div>`);
   $('#scout').innerHTML = rows.join('') + `<div class="none">${G.diff==='easy'?'Your scouts got close. These counts are exact.':G.diff==='normal'?'Counts are estimates from a distance.':'Your scouts could not get close. Expect surprises.'}</div>`;
 }
@@ -83,6 +84,22 @@ function previewWorld(){
   const base = {def:{owned:{wall:0}}, att:{owned:{}}};
   const D = G.side==='def' ? P : base.def, A = G.side==='att' ? P : base.att;
   return withSeed(11, ()=>buildWorld(D,A));
+}
+
+// ---- market exchange ----
+let tradeFrom = 'wood', tradeTo = 'iron';
+function renderMarket(){
+  const P = G.P;
+  if(tradeFrom===tradeTo) tradeTo = TRADE_RES.find(r=>r!==tradeFrom);
+  const t = tradeLot(tradeFrom, tradeTo), k = tradeFrom+'>'+tradeTo, done = P.trades[k]||0;
+  const seg = (attr, cur, lbl) => `<div class="seg" role="group" aria-label="${lbl}">${TRADE_RES.map(r=>
+    `<button data-${attr}="${r}" aria-pressed="${cur===r}" ${attr==='get'&&r===tradeFrom?'disabled':''}><span class="dot d-${r}"></span>${RES_LABEL[r]}</button>`).join('')}</div>`;
+  $('#market').innerHTML = `<div class="lbl">Market exchange</div>
+    <p class="hint">Trade two days' work of one resource for one day's work of another. Men cannot be traded.</p>
+    <div class="trade-row"><span class="tlbl">Give</span>${seg('give', tradeFrom, 'Resource to give')}</div>
+    <div class="trade-row"><span class="tlbl">Get</span>${seg('get', tradeTo, 'Resource to get')}</div>
+    <div class="trade-act"><span class="deal">${t.give[tradeFrom]} ${RES_LABEL[tradeFrom].toLowerCase()} for ${t.get[tradeTo]} ${RES_LABEL[tradeTo].toLowerCase()}${done?` · ${done} today`:''}</span>
+      <button class="btn sm" data-untrade ${done && canAfford(P.res,t.get)?'':'disabled'}>Undo</button><button class="btn" data-trade ${canAfford(P.res,t.give)?'':'disabled'}>Trade</button></div>`;
 }
 
 // ---- layout: tower slots on the map, spear post and assault target as buttons ----
@@ -151,6 +168,15 @@ export function initPlanUI(){
   $('#preview').addEventListener('pointermove', e=>{
     const movable = G && G.side==='def' && towerSlots(G.P).length && slotAt(e)>=0;
     $('#preview').style.cursor = movable ? 'pointer' : '';
+  });
+  $('#market').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b || b.disabled) return;
+    if(b.dataset.give){ tradeFrom = b.dataset.give; }
+    else if(b.dataset.get){ tradeTo = b.dataset.get; }
+    else if('trade' in b.dataset){ if(!trade(tradeFrom, tradeTo)) return; }
+    else if('untrade' in b.dataset){ if(!undoTrade(tradeFrom, tradeTo)) return; }
+    else return;
+    renderPlan();
   });
   $('#layout').addEventListener('click', e=>{
     const b = e.target.closest('button[data-post],button[data-target]'); if(!b) return;

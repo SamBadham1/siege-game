@@ -3,16 +3,17 @@
 > Read this first. Updated at the end of every build step. Spec: `docs/SPEC.md`.
 
 ## Current state
-The modular Vite/Three.js port plays like `legacy/siege-3d.html`, plus Step 3: on the planning map defenders move towers between slots and post spearmen; attackers choose the assault segment. With no choice made, battles are unchanged (fixture still matches).
-`npm test` passes 48/48: 3 battle regression, 27 campaign, 18 layout tests. `npm run build` succeeds.
+The modular Vite/Three.js port, plus Step 3 placement (tower slots, spear post, assault target) and Step 4 economy (hire up to 3 crews, five +50% site upgrades, market exchange; the AI hires and upgrades).
+The battle fixture is now `test/fixtures/sim-results.json` (current rules, regenerated in Step 4 with `npm run fixture`; Q2 answered). AI-vs-AI: attacker wins 30/60 seeds (was 42/60).
+`npm test` passes 65/65: 3 battle regression, 27 campaign, 18 layout, 17 economy. `npm run build` succeeds.
 Not built yet: economy growth, save/resume, balance tooling, in-game help, sound, deploy.
 The spec's build order is a draft that the owner has not yet confirmed (Q1).
 
-**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `0478e46` (Step 3 is committed on top)
+**Last updated:** 2026-12-12 by Claude (Opus 5.5) · commit `29409f7` (Step 4 is committed on top)
 
 ## Next step
-Step 4: Economy growth (hire crews, site upgrades, market exchange; AI hires and upgrades). Done when: `npm test` passes with new campaign tests; fixture regenerated on purpose with AI-vs-AI win rates before and after logged; in the browser a crew hired on day 1 shows 6 crews and works that night.
-Blocked by: Q2 (step 4 changes AI-vs-AI results, so the fixture stops matching the legacy game).
+Step 5: Save and resume. Done when: a unit test round-trips a campaign through save and load and gets the same state (including `layout`, `trades` and hired crews); in the browser, reloading on day 3 and pressing Continue resumes day 3 with the same stores.
+Blocked by: none.
 
 ## Steps
 | # | Step | Status | Evidence / notes |
@@ -20,9 +21,9 @@ Blocked by: Q2 (step 4 changes AI-vs-AI results, so the fixture stops matching t
 | 1 | Baseline: modular port | done | `npm test` → 3 pass, 0 fail (24.8 s); `npm run build` → built in 31.9 s. 2026-12-10 |
 | 2 | Campaign logic tests | done | `npm test` → 30 pass, 0 fail (24.8 s); 27 tests in `test/campaign.test.js`. 2026-12-12 |
 | 3 | Placement and approach | done | `npm test` → 48 pass, 0 fail, fixture unchanged; browser (Edge, mouse + touch) tower stands in chosen slot in 3D. 2026-12-12 |
-| 4 | Economy growth | not started | Needs Q2 (regenerates the fixture) |
+| 4 | Economy growth | done | `npm test` → 65 pass, 0 fail; fixture regenerated (att 42/60 → 30/60 seeds); browser (Edge, mouse + touch) hire on day 1 → 6 crews, +20 wood that night. 2026-12-12 |
 | 5 | Save and resume | not started | |
-| 6 | Balance pass | not started | Needs Q2, Q3. Baseline: attacker wins 42/60 seeds (fixture) |
+| 6 | Balance pass | not started | Needs Q3. Baseline after Step 4: attacker wins 30/60 seeds, 5/9 plan grid; attacker plan `assault` lost 17/17 seeded games |
 | 7 | In-game help | not started | |
 | 8 | Sound | not started | Needs Q5 |
 | 9 | Release build and deploy | not started | Needs Q4 |
@@ -39,17 +40,29 @@ Status values: `not started` · `in progress` · `partial` · `done` · `blocked
 | 2026-12-12 | Per-side wall upgrades left out of step 3 (Q6) | Changes wall costs and balance, unlike the rest of step 3 | Claude, pending owner |
 | 2026-12-12 | Layout is stored as `S.layout = {towers, spears, target}`; `null` means the old default (gate post, random target shown as "Captains' choice") | Keeps worlds and random draws identical when nothing is chosen, so the fixture still matches | Claude |
 | 2026-12-12 | Undoing a tower removes the last one built, wherever it was moved; a new tower takes the lowest free slot | Matches the existing "undo today's last build" rule; simplest to explain | Claude |
+| 2026-12-12 | Q2: battles no longer need to match the legacy game; the fixture holds current-rules results, renamed `original-results.json` → `sim-results.json`, regenerated with `npm run fixture` | Owner: "yes, regenerate the fixture" | Owner |
+| 2026-12-12 | Economy starting values: hire `{gold:25,men:2}`/`{40,3}`/`{60,4}`; upgrades sawmill `{stone:15,iron:10}`, deep quarry `{wood:25,iron:10}`, mine shaft `{wood:30,stone:15}`, trading post `{wood:20,stone:20}`, muster hall `{wood:20,gold:20}` | Spec gave hire costs only; upgrade costs chosen at roughly 2–4 crew-days; tuned in Step 6 | Claude |
+| 2026-12-12 | Hiring and upgrades are refused on the siege day; the market stays open | No gathering is left after day 6, so they would be wasted | Claude |
+| 2026-12-12 | Undoing a hired crew that is at work takes a crew off the busiest site | Keeps crews at work within the cap without asking | Claude |
+| 2026-12-12 | Scouts, rumours and the "Yours" line ignore Economy items | They report soldiers and works; a rumour of "great timbers" for a sawmill would mislead | Claude |
+| 2026-12-12 | AI plans: first military wish, then `crew` + the plan's upgrade, second `crew` three wishes later; the AI does not trade | Spec step 4; keeps the AI from falling behind a player who invests | Claude |
 | 2026-12-12 | Browser checks use `playwright-core` with the installed Edge, run from outside the repo; no browser tests are added to the project | Keeps project dependencies unchanged; Chrome DevTools connector was unavailable | Claude |
 
 ## Open questions
 - [ ] Q1: Is the build order right? (owner: project owner)
-- [ ] Q2: Must battles still match the legacy game exactly after the economy (step 4) and balance (step 6) changes? (owner: project owner)
 - [ ] Q3: Balance target win rate, and does difficulty shift it? (owner: project owner)
 - [ ] Q4: Deploy host? (owner: project owner)
 - [ ] Q5: Synthesised or sampled sound? (owner: project owner)
 - [ ] Q6: Upgrade walls per side (west, north, south) instead of all at once? (owner: project owner)
 
 ## Session log (newest first; never edit old entries)
+
+### 2026-12-12 · Claude (Opus 5.5) · Step 4 · done
+- **Changed:** `src/core/config.js` (`ECONOMY` items in both catalogs, `MAX_CREWS`, `UPGRADE_MULT`, `SITE_UPGRADE`, `TRADE_RES`; `AI_PLANS` hire and upgrade); `src/game/campaign.js` (`crewCap`, upgrade-aware `siteYield`, `tradeLot`/`trade`/`undoTrade`, crew trim on undo, no economy on siege day, AI uses crew cap, rumours skip economy); `src/ui/plan.js`, `index.html`, `src/styles.css` (crew count follows hires, "upgraded" tag, Hire button, market exchange in the Gather panel; scout and "Yours" skip economy); fixture renamed to `test/fixtures/sim-results.json` and regenerated; new `test/fixture-runs.js`, `scripts/regen-fixture.js`, `npm run fixture`; `test/sim.test.js` uses the shared runs; new `test/economy.test.js` (17 tests); `README.md`, `AGENTS.md`, `docs/SPEC.md` (Q2 answered).
+- **Evidence:** after the rules change and before regenerating, `npm test` → 47 pass, 1 fail (`simulated sieges match the recorded results exactly`), as expected. `npm run fixture` → `before: attacker wins 42/60 seeds, 5/9 plan grid` / `after: attacker wins 30/60 seeds, 5/9 plan grid` / `69 of 69 results changed`. Then `npm test` → `tests 65, pass 65, fail 0` (22.8 s); `npm run build` → `✓ built`. Browser (Vite + `playwright-core` driving Edge, mouse 1366×900 and touch 390×844): day 1 "0 of 5 crews idle" → Hire (25 gold, 2 men) → "1 of 6 crews idle", 6 crew dots; forest + → 2 crews, "+20 tonight"; End day → wood 40 → 60, "Day 2 of 6". Market stone → iron: "16 stone for 5 iron", Trade → stone 52 → 36, iron 30 → 35, "· 1 today"; Undo → 52 / 30. No console or page errors.
+- **Decisions:** see table (Q2; economy values; siege-day rule; crew undo; scouts; AI plans).
+- **Follow-ups for Step 6:** attacker plan `assault` lost all 17 seeded games; the attacker starts with 10 stone, so a sawmill (15 stone) is not affordable on day 1.
+- **Next:** Step 5: save and resume.
 
 ### 2026-12-12 · Claude (Opus 5.5) · Step 3 · done
 - **Changed:** `src/game/world.js` (`WALL_CHOICES`, `emptyLayout`, `towerSlots`; `buildWorld` reads layout, always makes the target roll; towers carry `slot`); `src/game/campaign.js` (`newSide` layout; `buyItem`/`undoItem` keep tower slots; new `moveTower`, `setSpearPost`, `setTarget`); `src/ui/plan.js` (tap tower then empty slot on the field map; spear post / assault buttons under the map); `src/render2d/map2d.js` (optional overlay: slot rings, selected tower, target marker); `index.html`, `src/styles.css`, `README.md` (How to play); new `test/layout.test.js` (18 tests).

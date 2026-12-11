@@ -21,7 +21,7 @@ A medieval siege strategy game for the browser, on desktop and phone: six days o
 Each step has a check. A step is done only when its check has been run and passes.
 
 1. **Baseline: modular port.** The Vite/Three.js modules play exactly like `legacy/siege-3d.html`.
-   *Check:* `npm test` passes (69 seeded AI-vs-AI games match `test/fixtures/original-results.json`), and `npm run build` succeeds.
+   *Check:* `npm test` passes (69 seeded AI-vs-AI games match the results recorded from the legacy game; since Step 4 the fixture is `test/fixtures/sim-results.json` and holds current-rules results), and `npm run build` succeeds.
 
 2. **Campaign logic tests.** Fast unit tests for `src/game/campaign.js`: `costOf` tiers, `canAfford`, `buyItem` (max, cost, stores), `undoItem` (full refund, only today's builds), `assignCrew` (5-crew cap, floor at 0), `gather` with side bonuses, `endDay` reaching the final day.
    *Check:* `npm test` passes, with the new `test/campaign.test.js` covering each function above.
@@ -58,7 +58,7 @@ Each step has a check. A step is done only when its check has been run and passe
 ## Open questions
 
 - [ ] Q1: Is this build order right? Add, drop or reorder steps. (owner: project owner)
-- [ ] Q2: Must battles still match the legacy game exactly? Steps 4 and 6 deliberately break `simulated sieges match the original game exactly`; once the balance changes, the fixture becomes "current balance" and not "original". (owner: project owner)
+- [x] Q2: Must battles still match the legacy game exactly? **Answered 2026-12-12 by the owner: no.** The fixture records the current rules' results and is regenerated on purpose with `npm run fixture` (Steps 4 and 6).
 - [ ] Q3: What is the balance target: for example 45–55% attacker wins in AI-vs-AI at Normal? Should difficulty shift it for the player? (owner: project owner)
 - [ ] Q4: Which host: GitHub Pages, itch.io, Netlify, other? (owner: project owner)
 - [ ] Q5: Sound source: synthesised in Web Audio (no asset files) or recorded samples (need licences)? (owner: project owner)

@@ -18,13 +18,14 @@ npm run dev      # start the dev server, then open the URL it prints
 | `npm run dev` | Dev server with hot reload |
 | `npm run build` | Production build into `dist/` (static files, host anywhere) |
 | `npm run preview` | Serve the `dist/` build locally |
-| `npm test` | Battle-logic regression tests (about 20 seconds) |
+| `npm test` | Unit tests for the campaign, placement and economy, plus battle regression tests (about 25 seconds) |
+| `npm run fixture` | Re-record the battle results after a deliberate rules or AI change (see Tests) |
 
 The build uses relative paths, so `dist/` works from any folder: GitHub Pages, itch.io, Netlify, or a plain web server.
 
 ## How to play
 
-1. **Gather.** Send five work crews to the forest, quarry, mine, market and villages each day.
+1. **Gather.** Send work crews to the forest, quarry, mine, market and villages each day. Hire up to three more crews, upgrade a site for +50% yield, and trade surplus at the market (two days' work of one resource for one day's work of another).
 2. **Build.** Defenders raise walls, towers, a moat and boiling oil, and recruit a garrison. Attackers build rams, siege towers, catapults and trebuchets, and raise an army.
 3. **Place.** On the planning map, defenders tap a tower and then an empty slot to move it, and choose where the spearmen stand. Attackers choose which stretch of the west wall the assault falls on. These choices are free and can change until the siege starts.
 4. **Siege.** Defenders hold the keep for four minutes. Attackers take the keep and hold it for ten seconds.
@@ -73,7 +74,13 @@ src/
     dom.js            Screen switching and toasts
     plan.js           Start screen and planning screen
     siege.js          Siege loop, HUD, commands and input
-test/sim.test.js      Checks battles still play out exactly like the original game
+scripts/regen-fixture.js  Re-records the battle results (`npm run fixture`)
+test/
+  campaign.test.js    Planning rules: costs, building, undo, crews, gathering, days
+  layout.test.js      Tower slots, spear post and assault target
+  economy.test.js     Hiring crews, site upgrades, market exchange, AI use of them
+  sim.test.js         Battles still give the recorded results
+  fixture-runs.js     The 69 seeded games behind fixtures/sim-results.json
 legacy/siege-3d.html  The original single-file version, kept for reference
 ```
 
@@ -81,7 +88,7 @@ The simulation runs at a fixed 30 steps a second and is separate from rendering.
 
 ## Tests
 
-`npm test` plays 69 AI-vs-AI campaigns and sieges from fixed seeds and compares every result (winner, how they won, time, losses, breaches) against results recorded from the original single-file game in `legacy/`. If you change the rules or the AI on purpose, regenerate `test/fixtures/original-results.json`; if you didn't mean to change them, a failing test tells you something moved.
+`npm test` plays 69 AI-vs-AI campaigns and sieges from fixed seeds and compares every result (winner, how they won, time, losses, breaches) against `test/fixtures/sim-results.json`. Up to Step 3 those were the original single-file game's results; since Step 4 (economy) they are the current rules' results. If you change the rules or the AI on purpose, run `npm run fixture` and log the decision with the before and after win rates it prints; if you didn't mean to change them, a failing test tells you something moved. The unit tests run in well under a second on their own: `node --test test/campaign.test.js test/layout.test.js test/economy.test.js`.
 
 ## Debugging
 

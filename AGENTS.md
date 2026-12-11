@@ -2,9 +2,9 @@
 
 Browser siege strategy game: Three.js and Vite. See `README.md` for commands and the project layout.
 
-- `npm test` runs the battle-logic regression tests (about 25 s). `npm run build` makes the production build.
+- `npm test` runs the unit tests and the battle regression tests (about 25 s). `npm run build` makes the production build.
 - `src/game/` must stay free of DOM and Three.js imports, so it runs in Node.
-- Changing rules or AI changes the simulation results: regenerate `test/fixtures/original-results.json` only on purpose, and log the decision.
+- Changing rules or AI changes the simulation results: regenerate `test/fixtures/sim-results.json` with `npm run fixture` only on purpose, and log the decision with the before and after win rates it prints.
 
 ## How we work: spec + progress log
 
